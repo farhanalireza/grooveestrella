@@ -117,6 +117,40 @@ export default function ArtistDetailScreen() {
     return valid.slice(0, 6);
   }, [artist?.genres, artist?.tags]);
 
+
+  const [releaseFilter, setReleaseFilter] = useState(null);
+  const releases = artist?.allReleases || artist?.discography || albums;
+  const groups = {
+    Albums: studioAlbums,
+    Singles: releases.filter(item => (item.primaryType || item.typeCategory)?.toLowerCase() === 'single'),
+    EPs: releases.filter(item => (item.primaryType || item.typeCategory)?.toLowerCase() === 'ep'),
+  };
+  const categories = Object.keys(groups);
+  const selected = groups[releaseFilter]?.length ? releaseFilter : categories.find(key => groups[key].length);
+  const visibleReleases = groups[selected] || [];
+
+  const [recommendations, setRecommendations] = useState(null);
+  const genre = validGenres[0];
+  const artistId = artist?.id || id;
+  const similar = recommendations?.artistId === artistId && recommendations?.genre === genre
+    ? recommendations?.items || []
+    : [];
+  useEffect(() => {
+    let active = true;
+    if (!genre) return;
+    const query = `tag:"${genre.replace(/["\\]/g, '')}"`;
+    ApiService.searchCatalog(query, 'artist', 9)
+      .then(results => {
+        if (active) setRecommendations({
+          artistId,
+          genre,
+          items: results.filter(item => item.id && item.id !== artistId).slice(0, 8),
+        });
+      })
+      .catch(() => {}); // Recommendations are optional when the catalog is offline.
+    return () => { active = false; };
+  }, [genre, artistId]);
+
   useEffect(() => {
     let mounted = true;
     async function loadArtistData() {
@@ -309,6 +343,7 @@ export default function ArtistDetailScreen() {
                 setModalItemTarget(null);
                 setShowGrooveCardModal(true);
               }}
+              accessibilityLabel="Create GrooveCard"
               style={styles.circleActionBtn}
               activeOpacity={0.8}
             >
@@ -321,15 +356,15 @@ export default function ArtistDetailScreen() {
                 setModalItemTarget(null);
                 setShowGrooveLinkModal(true);
               }}
-              style={[styles.grooveLinkPillBtn, { backgroundColor: colors.accent }]}
+              accessibilityLabel="Open GrooveLink"
+              style={[styles.grooveLinkButton, { backgroundColor: colors.accent }]}
               activeOpacity={0.85}
             >
-              <GrooveLogo size={16} color="#17020B" style={{ marginRight: 6 }} />
-              <Text style={styles.grooveLinkPillText}>Open GrooveLink</Text>
-              <Ionicons name="chevron-forward" size={14} color="#17020B" style={{ marginLeft: 2 }} />
+              <GrooveLogo size={30} color="#17020B" />
             </TouchableOpacity>
 
             <TouchableOpacity
+              accessibilityLabel={saved ? 'Remove from Library' : 'Add to Library'}
               onPress={handleToggleSave}
               style={[
                 styles.circleActionBtn,
@@ -345,30 +380,6 @@ export default function ArtistDetailScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Overview & Lore */}
-          {artist?.description ? (
-            <View style={styles.overviewSection}>
-              <Text
-                style={[
-                  styles.overviewText,
-                  { color: colors.textSecondary },
-                  !expandedHeroDesc && styles.overviewTextClamped,
-                ]}
-              >
-                {artist.description}
-              </Text>
-              {artist.description.length > 80 && (
-                <TouchableOpacity
-                  onPress={() => setExpandedHeroDesc(!expandedHeroDesc)}
-                  style={styles.readMoreBtn}
-                >
-                  <Text style={[styles.readMoreText, { color: colors.accent }]}>
-                    {expandedHeroDesc ? 'LESS' : 'MORE'}
-                  </Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          ) : null}
         </Animated.View>
 
         {/* Top Songs List */}
@@ -434,17 +445,27 @@ export default function ArtistDetailScreen() {
         )}
 
         {/* Studio Albums Grid (Reverse Chronological) */}
-        {studioAlbums.length > 0 && (
+        {visibleReleases.length > 0 && (
           <View style={styles.sectionBlock}>
             <View style={[styles.sectionHeaderRow, { borderBottomColor: colors.border }]}>
-              <Text style={[styles.sectionTitleText, { color: colors.text }]}>Studio Albums</Text>
+              <Text style={[styles.sectionTitleText, { color: colors.text }]}>Discography</Text>
               <Text style={[styles.sectionCountText, { color: colors.accent }]}>
-                {studioAlbums.length} albums
+                {visibleReleases.length} releases
               </Text>
             </View>
 
+            <View style={styles.filters}>
+              {categories.map(key => (
+                <TouchableOpacity key={key} disabled={!groups[key].length} accessibilityRole="button"
+                  accessibilityState={{ selected: selected === key, disabled: !groups[key].length }}
+                  onPress={() => setReleaseFilter(key)}
+                  style={[styles.filter, { backgroundColor: selected === key ? colors.accent : colors.border, opacity: groups[key].length ? 1 : 0.4 }]}>
+                  <Text style={{ color: selected === key ? '#17020B' : colors.text, fontWeight: '700' }}>{key}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <View style={styles.albumsGrid}>
-              {studioAlbums.map((alb, index) => {
+              {visibleReleases.map((alb, index) => {
                 const albId = alb.id;
                 const albTitle = alb.title || alb.name;
                 const albCover = alb.coverArt || alb.image || alb.images?.[0]?.url || avatarUrl;
@@ -466,12 +487,41 @@ export default function ArtistDetailScreen() {
                       {albTitle}
                     </Text>
                     <Text style={[styles.albumGridYear, { color: colors.textSecondary }]}>
-                      {albYear || 'Album'}
+                      {albYear || alb.primaryType || 'Album'}
                     </Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
+          </View>
+        )}
+
+        {similar.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionTitleText, { color: colors.text }]}>Similar artists</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              {similar.map(item => (
+                <TouchableOpacity key={item.id} style={styles.similarCard} onPress={() => router.push(`/artist/${item.id}`)}>
+                  <Image source={{ uri: item.coverArt || item.image }} style={styles.similarPhoto} />
+                  <Text style={{ color: colors.text, textAlign: 'center' }}>{item.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {artist?.description && (
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionTitleText, { color: colors.text }]}>About {artistName}</Text>
+            <Text style={[styles.overviewText, { color: colors.textSecondary }]}
+              numberOfLines={expandedHeroDesc || artist.description.length <= 80 ? undefined : 3}>
+              {artist.description}
+            </Text>
+            {artist.description.length > 80 && (
+              <TouchableOpacity onPress={() => setExpandedHeroDesc(!expandedHeroDesc)} style={styles.readMoreBtn}>
+                <Text style={[styles.readMoreText, { color: colors.accent }]}>{expandedHeroDesc ? 'Show less' : 'Read more'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -533,7 +583,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   artistNameText: {
-    fontSize: 26,
+    fontSize: 38,
     fontWeight: '800',
     fontFamily: FONTS.display,
     textAlign: 'center',
@@ -596,10 +646,10 @@ const styles = StyleSheet.create({
       },
     }),
   },
-  grooveLinkPillBtn: {
-    height: 46,
-    paddingHorizontal: 22,
-    borderRadius: 23,
+  grooveLinkButton: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -615,28 +665,11 @@ const styles = StyleSheet.create({
       },
     }),
   },
-  grooveLinkPillText: {
-    fontSize: 13,
-    fontWeight: '800',
-    fontFamily: FONTS.display,
-    color: '#17020B',
-    letterSpacing: 0.2,
-  },
-  overviewSection: {
-    marginTop: 18,
-    width: '100%',
-    paddingHorizontal: 4,
-  },
-  overviewText: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: FONTS.body,
-    textAlign: 'left',
-  },
-  overviewTextClamped: {
-    maxHeight: 40,
-    overflow: 'hidden',
-  },
+  filters: { flexDirection: 'row', gap: 8, marginBottom: 16, flexWrap: 'wrap' },
+  filter: { paddingHorizontal: 15, paddingVertical: 10, borderRadius: 22 },
+  similarCard: { width: 96, marginRight: 16, marginTop: 16 },
+  similarPhoto: { width: 96, height: 96, borderRadius: 48, marginBottom: 8 },
+  overviewText: { fontSize: 16, lineHeight: 25, marginVertical: 10, fontFamily: FONTS.body },
   readMoreBtn: {
     marginTop: 4,
     alignSelf: 'flex-start',
@@ -674,7 +707,7 @@ const styles = StyleSheet.create({
   trackRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 7,
     paddingHorizontal: 4,
     borderBottomWidth: 1,
   },

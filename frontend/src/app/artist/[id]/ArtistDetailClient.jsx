@@ -140,7 +140,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
 
     // Client-side fallback fetch
     useEffect(() => {
-        if (artist && topTracks.length > 0 && albums.length > 0) return;
+        if (initialArtist && initialTopTracks?.length && initialAlbums?.length) return;
 
         async function fetchArtistData() {
             try {
@@ -155,11 +155,11 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 }
             } catch (err) {
                 console.error("Error fetching artist data:", err);
-                if (!artist) setError(err);
+                if (!initialArtist) setError(err);
             }
         }
         fetchArtistData();
-    }, [id, artist, topTracks.length, albums.length]);
+    }, [id, initialArtist, initialTopTracks, initialAlbums]);
 
     const coverUrl = artist?.images?.[0]?.url || artist?.coverArt || artist?.url || 'https://placehold.co/600x600/17020B/E8A87C?text=Artist';
     const displayCoverUrl = (coverUrl && (coverUrl.startsWith('http://') || coverUrl.startsWith('https://')))
@@ -230,6 +230,41 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
         return valid.slice(0, 6);
     }, [artist?.genres, artist?.tags]);
 
+    const [releaseFilter, setReleaseFilter] = useState(null);
+    const releases = artist?.allReleases || artist?.discography || albums;
+    const groups = {
+      Albums: studioAlbums,
+      Singles: releases.filter(item => (item.primaryType || item.typeCategory)?.toLowerCase() === 'single'),
+      EPs: releases.filter(item => (item.primaryType || item.typeCategory)?.toLowerCase() === 'ep'),
+    };
+    const categories = Object.keys(groups);
+    const selected = groups[releaseFilter]?.length ? releaseFilter : categories.find(key => groups[key].length);
+    const visibleReleases = groups[selected] || [];
+
+    const [recommendations, setRecommendations] = useState(null);
+    const genre = genres[0];
+    const artistId = artist?.id || id;
+    const similar = recommendations?.artistId === artistId && recommendations?.genre === genre
+      ? recommendations?.items || []
+      : [];
+    useEffect(() => {
+      let active = true;
+      if (!genre) return;
+      const query = `tag:"${genre.replace(/["\\]/g, '')}"`;
+      fetch(`/api/search?type=artist&limit=9&q=${encodeURIComponent(query)}`)
+        .then(response => response.json())
+        .then(data => data.results || [])
+        .then(results => {
+          if (active) setRecommendations({
+            artistId,
+            genre,
+            items: results.filter(item => item.id && item.id !== artistId).slice(0, 8),
+          });
+        })
+        .catch(() => {}); // Recommendations are optional when the catalog is offline.
+      return () => { active = false; };
+    }, [genre, artistId]);
+
     // Distinguish Group vs Solo Artist and parse metadata
     const isGroup = artist?.isGroup ?? /group|band|orchestra|choir/i.test(artist?.type || "");
     const entityTypeLabel = isGroup ? (artist?.type || "Band / Group") : "Solo Artist";
@@ -283,7 +318,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
             <div className="flex flex-col items-center justify-center min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-6">
                 <h2 className="text-2xl font-bold text-red-500 mb-2">Failed to Load Content</h2>
                 <p className="text-[var(--theme-muted)] mb-6 text-center max-w-md">
-                    We couldn't connect to the catalog. Please check your internet connection or try again later.
+                    We couldn&apos;t connect to the catalog. Please check your internet connection or try again later.
                 </p>
                 <button
                     onClick={() => window.location.reload()}
@@ -303,7 +338,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
 
     return (
         <div 
-            className="relative min-h-screen pb-32 transition-colors duration-300 w-full max-w-full overflow-x-hidden font-sans"
+            className="relative min-h-screen pb-32 transition-colors duration-300 w-full max-w-full overflow-x-clip font-sans"
             style={{ 
                 backgroundColor: mainBgColor,
                 color: mainFgColor,
@@ -379,8 +414,12 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                     className="relative z-20 w-full px-5 pt-1 pb-6 transition-colors"
                     style={{ backgroundColor: mainBgColor }}
                 >
+                    <h1 className="text-center break-words text-[clamp(2.25rem,10vw,3.5rem)] font-black leading-tight tracking-tight text-white font-display drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
+                        {artist.name}
+                    </h1>
+
                     {/* Badges: Type & Genres */}
-                    <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                    <div className="flex flex-wrap justify-center items-center gap-2 mt-3">
                         <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider backdrop-blur-md border shadow-sm ${
                             isGroup 
                                 ? 'bg-purple-950/80 text-purple-200 border-purple-400/50' 
@@ -396,13 +435,8 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         ))}
                     </div>
 
-                    {/* Artist Name: Very prominent, high contrast */}
-                    <h1 className="text-3xl sm:text-4xl font-black leading-tight tracking-tight text-white font-display drop-shadow-[0_2px_10px_rgba(0,0,0,0.6)]">
-                        {artist.name}
-                    </h1>
-
                     {/* Location & Formed / Disbanded years (No cutting off, high contrast) */}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-white/85 mt-2.5">
+                    <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs font-medium text-white/85 mt-2.5">
                         {artist.country && artist.country !== 'Global' ? (
                             <div className="flex items-center gap-1.5">
                                 <MapPin size={14} className="text-[var(--theme-accent)] shrink-0" />
@@ -429,7 +463,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                     </div>
 
                     {/* Primary: Rate Capsule; Secondary: View Discography */}
-                    <div className="mt-4 flex items-center gap-2.5 flex-wrap">
+                    <div className="mt-4 flex justify-center items-center gap-2.5 flex-wrap">
                         <UserRatingWidget
                             id={artist.id || id}
                             type="artist"
@@ -450,34 +484,8 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         </Link>
                     </div>
 
-                    {/* Short Bio (with "Read more" if long) */}
-                    {artist.description && (
-                        <div className="mt-4">
-                            <p className={`text-xs sm:text-sm text-white/85 leading-relaxed font-body ${!expandedHeroDesc ? "line-clamp-3" : ""}`}>
-                                {artist.description}
-                            </p>
-                            <div className="flex items-center gap-3 mt-1.5">
-                                {artist.description.length > 120 && (
-                                    <button
-                                        onClick={() => setExpandedHeroDesc(!expandedHeroDesc)}
-                                        className="text-xs font-bold text-[var(--theme-accent)] hover:underline transition inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                        <span>{expandedHeroDesc ? "Show less" : "Read more"}</span>
-                                    </button>
-                                )}
-                                <button
-                                    onClick={() => setActiveTab("about")}
-                                    className="text-xs font-bold text-white/70 hover:text-white transition inline-flex items-center gap-1 cursor-pointer"
-                                >
-                                    <Info size={12} />
-                                    <span>Full lore & facts</span>
-                                </button>
-                            </div>
-                        </div>
-                    )}
-
                     {/* Action Buttons Row */}
-                    <div className="mt-5 flex items-center gap-3 flex-wrap">
+                    <div className="mt-5 flex justify-center items-center gap-3 flex-wrap">
                         {/* Create GrooveCard */}
                         <button
                             onClick={() => setIsGrooveCardOpen(true)}
@@ -490,12 +498,10 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         {/* Open GrooveLink */}
                         <button
                             onClick={() => setIsGrooveLinkOpen(true)}
-                            className="h-11 px-6 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
+                            className="size-16 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
                             title="Open GrooveLink"
                         >
-                            <img src="/in.svg" alt="GrooveLink" className="w-4 h-4 object-contain shrink-0" />
-                            <span className="whitespace-nowrap">Open GrooveLink</span>
-                            <ChevronRight size={15} className="shrink-0" />
+                            <img src="/in.svg" alt="Open GrooveLink" className="size-8" />
                         </button>
 
                         {/* Bookmark / Library Save */}
@@ -535,8 +541,12 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
 
                     {/* Desktop Artist Details & Metadata */}
                     <div className="flex-1 flex flex-col justify-center min-w-0">
+                        <h1 className="text-center break-words text-4xl lg:text-5xl xl:text-6xl font-black leading-tight tracking-tight text-white font-display drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]">
+                            {artist.name}
+                        </h1>
+
                         {/* Badges: Type & Genres */}
-                        <div className="flex flex-wrap items-center gap-2 mb-2.5">
+                        <div className="flex flex-wrap justify-center items-center gap-2 mt-3">
                             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider backdrop-blur-md border shadow-md ${
                                 isGroup 
                                 ? 'bg-purple-950/80 text-purple-200 border-purple-400/50' 
@@ -553,12 +563,9 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         </div>
 
                         {/* Prominent Artist Name on PC */}
-                        <h1 className="text-4xl lg:text-5xl xl:text-6xl font-black leading-tight tracking-tight text-white font-display drop-shadow-[0_2px_14px_rgba(0,0,0,0.7)]">
-                            {artist.name}
-                        </h1>
 
                         {/* Location & Formed / Disbanded years */}
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-2.5 text-sm text-white/85 font-medium">
+                        <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-2.5 text-sm text-white/85 font-medium">
                             {artist.country && artist.country !== 'Global' ? (
                                 <div className="flex items-center gap-1.5">
                                     <MapPin size={15} className="text-[var(--theme-accent)] shrink-0" />
@@ -585,7 +592,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         </div>
 
                         {/* Primary: Rate Capsule; Secondary: View Discography */}
-                        <div className="mt-3.5 flex items-center gap-3 flex-wrap">
+                        <div className="mt-3.5 flex justify-center items-center gap-3 flex-wrap">
                             <UserRatingWidget
                                 id={artist.id || id}
                                 type="artist"
@@ -606,34 +613,8 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             </Link>
                         </div>
 
-                        {/* Short Bio (with "Read more" if long) */}
-                        {artist.description && (
-                            <div className="mt-3.5 max-w-2xl">
-                                <p className={`text-xs sm:text-sm text-white/85 leading-relaxed font-body ${!expandedHeroDesc ? "line-clamp-2" : ""}`}>
-                                    {artist.description}
-                                </p>
-                                <div className="flex items-center gap-3 mt-1.5">
-                                    {artist.description.length > 120 && (
-                                        <button
-                                            onClick={() => setExpandedHeroDesc(!expandedHeroDesc)}
-                                            className="text-xs font-bold text-[var(--theme-accent)] hover:underline transition inline-flex items-center gap-1 cursor-pointer"
-                                        >
-                                            <span>{expandedHeroDesc ? "Show less" : "Read more"}</span>
-                                        </button>
-                                    )}
-                                    <button
-                                        onClick={() => setActiveTab("about")}
-                                        className="text-xs font-bold text-white/70 hover:text-white transition inline-flex items-center gap-1 cursor-pointer"
-                                    >
-                                        <Info size={12} />
-                                        <span>Full lore & facts</span>
-                                    </button>
-                                </div>
-                            </div>
-                        )}
-
                         {/* Action Buttons Row */}
-                        <div className="mt-4 flex items-center gap-3 flex-wrap">
+                        <div className="mt-4 flex justify-center items-center gap-3 flex-wrap">
                             {/* Create GrooveCard */}
                             <button
                                 onClick={() => setIsGrooveCardOpen(true)}
@@ -646,12 +627,10 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             {/* Open GrooveLink */}
                             <button
                                 onClick={() => setIsGrooveLinkOpen(true)}
-                                className="h-11 sm:h-12 px-6 sm:px-8 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
+                                className="size-16 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-lg cursor-pointer shrink-0 whitespace-nowrap"
                                 title="Open GrooveLink"
                             >
-                                <img src="/in.svg" alt="GrooveLink" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" />
-                                <span className="whitespace-nowrap">Open GrooveLink</span>
-                                <ChevronRight size={15} className="shrink-0" />
+                                <img src="/in.svg" alt="Open GrooveLink" className="size-8" />
                             </button>
 
                             {/* Bookmark / Library Save */}
@@ -671,7 +650,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 STICKY NAVIGATION TABS: Solid base background, zero bleed-through
             ========================================================================= */}
             <div 
-                className="sticky top-0 z-30 backdrop-blur-xl border-b border-white/10 mt-6 mb-8 transition-colors w-full"
+                id="artist-tabs" className="sticky top-0 z-30 backdrop-blur-xl border-b border-white/10 mt-1 md:mt-6 mb-6 transition-colors w-full"
                 style={{ backgroundColor: `color-mix(in srgb, ${mainBgColor} 94%, transparent)` }}
             >
                 <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 md:px-12">
@@ -734,7 +713,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                         return (
                                             <div 
                                                 key={`${track.id || 'track'}-${index}`}
-                                                className={`flex items-center justify-between py-2.5 sm:py-3 px-2 sm:px-3 hover:bg-white/5 rounded-xl transition-all duration-200 border-b border-white/10 last:border-b-0 group ${
+                                                className={`flex items-center justify-between py-2 px-1 sm:px-2 hover:bg-white/5 rounded-xl transition-all duration-200 border-b border-white/10 last:border-b-0 group ${
                                                     isPending && navigatingTrackId === track.id ? 'opacity-75 pointer-events-none cursor-wait' : ''
                                                 }`}
                                             >
@@ -749,7 +728,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                                         }
                                                     }}
                                                 >
-                                                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/15 bg-black/40">
+                                                    <div className="relative size-10 sm:size-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-white/15 bg-black/40">
                                                         <img 
                                                             src={coverImg} 
                                                             alt={trackTitle} 
@@ -878,14 +857,14 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         )}
 
                         {/* SECTION 2: STUDIO ALBUMS */}
-                        {studioAlbums.length > 0 && (
+                        {visibleReleases.length > 0 && (
                             <div>
                                 <div className="flex items-center justify-between mb-5 px-1">
                                     <Link href={`/artist/${artist.id || id}/discography`} className="group flex items-center gap-2">
                                         <h2 className="text-xl sm:text-2xl font-extrabold text-white group-hover:text-[var(--theme-accent)] transition flex items-center gap-2">
                                             <Disc size={22} className="text-[var(--theme-accent)]" />
-                                            <span>Albums</span>
-                                            <span className="text-xs font-semibold text-white/70">({studioAlbums.length})</span>
+                                            <span>Discography</span>
+                                            <span className="text-xs font-semibold text-white/70">({visibleReleases.length})</span>
                                             <ChevronRight size={18} className="text-white/70 group-hover:text-[var(--theme-accent)] transition-transform group-hover:translate-x-0.5" />
                                         </h2>
                                     </Link>
@@ -898,8 +877,18 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                     </Link>
                                 </div>
 
+                                <div className="flex gap-2 mb-5" role="group" aria-label="Release type">
+                                    {categories.map(key => (
+                                        <button key={key} disabled={!groups[key].length} aria-pressed={selected === key}
+                                            onClick={() => setReleaseFilter(key)}
+                                            className="rounded-full px-4 py-2 text-sm font-semibold bg-white/10 text-white aria-pressed:bg-[var(--theme-accent)] aria-pressed:text-[var(--theme-accent-fg)] disabled:opacity-40 cursor-pointer disabled:cursor-default">
+                                            {key}
+                                        </button>
+                                    ))}
+                                </div>
+
                                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6">
-                                    {studioAlbums.map((album, index) => {
+                                    {visibleReleases.map((album, index) => {
                                         const albumCover = album.url || album.image || album.coverArt || coverUrl;
                                         const albumYear = album.releaseYear || (album.releaseDate ? new Date(album.releaseDate).getFullYear() : null);
                                         const isAlbumNavigating = isPending && navigatingAlbumId === album.id;
@@ -937,9 +926,9 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                                     <h3 className="text-sm font-bold text-white truncate group-hover:text-[var(--theme-accent)] transition-colors">
                                                         {album.title || album.name}
                                                     </h3>
-                                                    <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] text-[9px] font-bold bg-white/20 text-white shrink-0 select-none">
-                                                        E
-                                                    </span>
+                                                    {album.explicit && (
+                                                        <span title="Explicit" className="text-[10px] font-bold rounded px-1 bg-white/20 shrink-0">E</span>
+                                                    )}
                                                 </div>
                                                 {albumYear && (
                                                     <p className="text-xs text-white/70 font-medium mt-0.5">
@@ -962,6 +951,42 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                     </Link>
                                 </div>
                             </div>
+                        )}
+
+                        {similar.length > 0 && (
+                            <section>
+                                <h2 className="text-2xl font-bold mb-5">Similar artists</h2>
+                                <div className="flex gap-5 overflow-x-auto pb-3 snap-x">
+                                    {similar.map(item => (
+                                        <Link key={item.id} href={`/artist/${item.id}`} className="w-24 sm:w-32 shrink-0 snap-start text-center group">
+                                            <img alt="" loading="lazy" src={item.coverArt || item.image} className="aspect-square w-full object-cover rounded-full bg-white/10 group-hover:ring-2" />
+                                            <span className="block mt-3 text-sm font-semibold break-words">{item.name}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            </section>
+                        )}
+
+                        {artist.description && (
+                            <section className="max-w-2xl mx-auto border-t border-white/15 pt-6">
+                                <h2 className="text-2xl font-bold mb-3">About {artist.name}</h2>
+                                <p className={`text-base leading-7 whitespace-pre-line text-white/85 ${expandedHeroDesc || artist.description.length <= 120 ? "" : "line-clamp-3"}`}>
+                                    {artist.description}
+                                </p>
+                                <div className="flex flex-wrap gap-5 mt-3 text-sm font-semibold">
+                                    {artist.description.length > 120 && (
+                                        <button aria-expanded={expandedHeroDesc} onClick={() => setExpandedHeroDesc(!expandedHeroDesc)} className="text-[var(--theme-accent)] cursor-pointer">
+                                            {expandedHeroDesc ? "Show less" : "Read more"}
+                                        </button>
+                                    )}
+                                    <button className="inline-flex items-center gap-1 cursor-pointer" onClick={() => {
+                                        setActiveTab("about");
+                                        document.getElementById("artist-tabs")?.scrollIntoView();
+                                    }}>
+                                        <Info size={15} /> Full lore & facts
+                                    </button>
+                                </div>
+                            </section>
                         )}
 
                         {/* Community Ratings & Public Reviews surfaced directly on the Artist page */}
