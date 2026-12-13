@@ -80,7 +80,7 @@ export const PlaylistCard = React.memo(({
       onMouseEnter={handlePrefetch}
       onTouchStart={handlePrefetch}
       onClick={handleCardClick}
-      className="group relative w-full bg-[var(--theme-card)]/90 border border-[var(--theme-border)] hover:border-[var(--theme-accent)]/50 hover:-translate-y-1 rounded-2xl sm:rounded-3xl overflow-hidden shadow-xs hover:shadow-lg transition-all duration-200 cursor-pointer flex flex-col justify-between select-none active:scale-[0.98]"
+      className="groove-cover group relative w-full overflow-hidden cursor-pointer flex flex-col justify-between select-none active:scale-[0.98]"
     >
       {/* Cover Image Section */}
       <div className="relative aspect-square w-full overflow-hidden bg-[var(--theme-surface)]">

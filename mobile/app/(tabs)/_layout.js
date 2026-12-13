@@ -50,6 +50,8 @@ function TabButton({ route, isFocused, onPress }) {
   return (
     <Animated.View style={[styles.tabButtonWrapper, buttonAnimStyle]}>
       <Pressable
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isFocused }}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         onPress={onPress}
@@ -59,7 +61,7 @@ function TabButton({ route, isFocused, onPress }) {
           <Ionicons
             name={config.icon}
             size={20}
-            color={isFocused ? '#FFFFFF' : colors.textSecondary}
+            color={isFocused ? colors.accent : colors.textSecondary}
             style={isFocused ? styles.activeIconGlow : undefined}
           />
         </Animated.View>
@@ -81,7 +83,7 @@ function CustomTabBar({ state, descriptors, navigation }) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const screenWidth = Dimensions.get('window').width;
-  const initialRowWidth = screenWidth - 32;
+  const initialRowWidth = Math.min(390, screenWidth - 32);
   const [rowWidth, setRowWidth] = useState(initialRowWidth);
   const numTabs = state.routes.length || 5;
   const paddingH = 6;
@@ -149,7 +151,7 @@ function CustomTabBar({ state, descriptors, navigation }) {
         {/* Sliding Liquid Active Pill Background */}
         <Animated.View style={[styles.slidingPill, { borderColor: colors.borderActive }, pillAnimStyle]}>
           <LinearGradient
-            colors={colors.purpleGradient}
+            colors={[colors.accentMuted, colors.accentMuted]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.pillGradient}
@@ -228,7 +230,8 @@ const styles = StyleSheet.create({
   },
   floatingBar: {
     width: '100%',
-    height: 64,
+    maxWidth: 390,
+    height: 58,
     borderRadius: 9999,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.12)',
@@ -303,7 +306,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   tabLabelActive: {
-    color: '#FFFFFF',
     fontWeight: '800',
   },
   tabLabelInactive: {

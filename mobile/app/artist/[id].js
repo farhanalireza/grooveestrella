@@ -1,3 +1,4 @@
+import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/artist/[id].js
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -27,7 +28,6 @@ import {
   GrooveLinkModal,
   GrooveCardModal,
   MusicLoreAndReviews,
-  GrooveLoader,
   GrooveAppBar,
   PlaylistPickerModal,
 } from '../../src/components';
@@ -267,7 +267,7 @@ export default function ArtistDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
-        <GrooveLoader fullScreen text="Loading Artist..." />
+        <ArtworkSkeleton portrait />
       </SafeAreaView>
     );
   }

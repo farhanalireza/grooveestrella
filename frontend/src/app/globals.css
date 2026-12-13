@@ -319,3 +319,73 @@ h1 *, h2 *, h3 *, h4 *, h5 *, h6 *,
 
 
 
+
+/* Shared interaction and artwork treatments */
+:root {
+  --groove-spring: cubic-bezier(.2, 1.4, .36, 1);
+  --groove-radius: 1.15rem;
+}
+.groove-signal {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  color: var(--theme-accent);
+}
+.groove-signal i {
+  background: currentColor;
+  border-radius: 10px;
+  width: 3px;
+}
+.groove-cover {
+  border-radius: var(--groove-radius);
+  transition: transform .35s var(--groove-spring), background-color .25s;
+}
+.groove-cover:active { transform: scale(.975); }
+.groove-cover :is(h3, h4) { font-size: .94rem; letter-spacing: -.02em; }
+.groove-cover p { font-size: .82rem; line-height: 1.45; }
+.groove-home h2 { font-size: clamp(1.4rem, 3vw, 1.85rem); letter-spacing: -.04em; }
+.groove-aura {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 34rem;
+  pointer-events: none;
+  z-index: -1;
+  opacity: .2;
+  background: radial-gradient(ellipse at 50% 0%, currentColor, transparent 70%);
+  transition: color .7s ease;
+}
+@keyframes groove-beat { to { transform: scaleY(.38); } }
+@keyframes groove-arrive { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .groove-signal.is-playing i, a:hover .groove-signal i {
+    animation: groove-beat .54s ease-in-out infinite alternate;
+  }
+  .groove-enter { animation: groove-arrive .32s ease-out; }
+  @media (hover: hover) {
+    .groove-cover:hover { transform: translateY(-3px); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .groove-cover, .groove-aura, .groove-cover img { transition: none; }
+  .groove-cover:active { transform: none; }
+}
+
+.groove-sleeve {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff2df;
+  font: 700 1.35rem var(--font-display, sans-serif);
+  background: linear-gradient(145deg, hsl(var(--ink) 48% 46%), hsl(calc(var(--ink) + 48deg) 48% 15%));
+}
+.groove-sleeve i {
+  width: 68%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #210e17 3%, #f9d8ad 4% 21%, transparent 22%),
+    repeating-radial-gradient(circle, #17020b77 0 2px, #17020b44 2px 4px),
+    conic-gradient(#160913, #fff7e478, #160913 32% 50%, #fff7e478, #160913 82%);
+  box-shadow: 0 12px 26px #14041355;
+}

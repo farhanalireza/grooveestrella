@@ -114,7 +114,7 @@ export const AlbumCard = React.memo(({
       onMouseEnter={handlePrefetch}
       onTouchStart={handlePrefetch}
       onClick={handleCardClick}
-      className={`group relative w-full bg-[var(--theme-card)]/90 border border-[var(--theme-border)] hover:border-[var(--theme-accent)]/50 hover:-translate-y-1 rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 transition-all duration-200 flex flex-col gap-2.5 shadow-xs hover:shadow-lg active:scale-[0.98] select-none ${isPending ? 'opacity-70 scale-[0.98] pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
+      className={`group relative w-full groove-cover p-1 flex flex-col gap-2.5  select-none ${isPending ? 'opacity-70 scale-[0.98] pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
     >
       {/* 100% Clear & Unobstructed Cover Art */}
       <div className="relative aspect-square w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[var(--theme-surface)] ring-1 ring-[var(--theme-border)] shadow-xs">

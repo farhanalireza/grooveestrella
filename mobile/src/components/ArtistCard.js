@@ -99,7 +99,6 @@ export default function ArtistCard({
         onPress={handleCardPress}
         style={[
           styles.listContainer,
-          { backgroundColor: colors.cardBg, borderColor: colors.border },
           animatedStyle,
         ]}
       >
@@ -150,7 +149,6 @@ export default function ArtistCard({
       onPress={handleCardPress}
       style={[
         styles.gridContainer,
-        { backgroundColor: colors.cardBg, borderColor: colors.border },
         animatedStyle,
       ]}
     >
@@ -197,9 +195,8 @@ const styles = StyleSheet.create({
   gridContainer: {
     flex: 1,
     margin: 6,
-    padding: 12,
+    padding: 4,
     borderRadius: 18,
-    borderWidth: 1,
     alignItems: 'center',
   },
   avatarWrapper: {
@@ -224,14 +221,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   gridName: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
     fontFamily: FONTS.displaySemiBold,
     textAlign: 'center',
     marginBottom: 2,
   },
   gridSubtitle: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: FONTS.body,
     textAlign: 'center',
   },
@@ -239,9 +236,8 @@ const styles = StyleSheet.create({
   listContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    padding: 4,
     borderRadius: 16,
-    borderWidth: 1,
     marginBottom: 8,
   },
   listImage: {

@@ -1,3 +1,4 @@
+import SwipeSheet from './SwipeSheet';
 // src/components/GrooveLinkModal.js
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -226,14 +227,17 @@ export default function GrooveLinkModal({
     <Modal
       visible={visible}
       transparent
-      animationType="fade"
+      animationType="slide"
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
 
-        <View style={[styles.modalCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-          {/* Top ambient highlight gradient */}
+        <SwipeSheet onClose={onClose} style={[styles.modalCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
+          {effectiveImageUrl && !imgError ? (
+            <Image source={{ uri: effectiveImageUrl }} blurRadius={38} pointerEvents="none"
+              style={[StyleSheet.absoluteFillObject, { opacity: 0.14 }]} />
+          ) : null}
           <LinearGradient
             colors={['rgba(255, 255, 255, 0.25)', 'rgba(255, 255, 255, 0.05)', 'transparent']}
             start={{ x: 0, y: 0 }}
@@ -358,7 +362,7 @@ export default function GrooveLinkModal({
               </TouchableOpacity>
             )}
           </View>
-        </View>
+        </SwipeSheet>
       </View>
     </Modal>
   );
@@ -368,16 +372,14 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(7, 9, 15, 0.85)',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    padding: 16,
   },
   modalCard: {
     width: '100%',
     maxWidth: 420,
     maxHeight: '85%',
-    borderRadius: 24,
-    borderWidth: 1,
+    borderWidth: 0,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 16 },

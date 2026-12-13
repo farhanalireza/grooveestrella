@@ -148,7 +148,7 @@ export const ArtistCard = React.memo(({
           onMouseEnter={handlePrefetch}
           onTouchStart={handlePrefetch}
           onClick={handleCardClick}
-          className={`${isAlwaysList ? "flex" : "flex md:hidden"} items-center justify-between gap-3 p-2.5 sm:p-3 rounded-2xl bg-[var(--theme-card)]/90 border border-[var(--theme-border)] hover:border-[var(--theme-accent)]/50 hover:bg-[var(--theme-card)] transition-all duration-200 active:scale-[0.98] w-full select-none shadow-xs hover:shadow-md ${isPending ? 'opacity-70 pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
+          className={`${isAlwaysList ? "flex" : "flex md:hidden"} items-center justify-between gap-3 groove-cover px-1 py-2 hover:bg-[var(--theme-surface)] active:scale-[0.98] w-full select-none ${isPending ? 'opacity-70 pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="relative w-12 h-12 rounded-full overflow-hidden bg-[var(--theme-surface)] ring-1 ring-[var(--theme-border)] shrink-0">
@@ -185,7 +185,7 @@ export const ArtistCard = React.memo(({
           onMouseEnter={handlePrefetch}
           onTouchStart={handlePrefetch}
           onClick={handleCardClick}
-          className={`${isAlwaysGrid ? "flex" : "hidden md:flex"} group relative w-full bg-[var(--theme-card)]/90 border border-[var(--theme-border)] hover:border-[var(--theme-accent)]/50 hover:-translate-y-1 rounded-2xl sm:rounded-3xl p-3 sm:p-3.5 transition-all duration-200 flex-col items-center text-center gap-2.5 shadow-xs hover:shadow-lg active:scale-[0.98] select-none ${isPending ? 'opacity-70 scale-[0.98] pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
+          className={`${isAlwaysGrid ? "flex" : "hidden md:flex"} group relative w-full groove-cover p-1 flex-col items-center text-center gap-2.5  select-none ${isPending ? 'opacity-70 scale-[0.98] pointer-events-none cursor-wait' : 'cursor-pointer'} ${className}`}
         >
           {/* Circular Artist Image */}
           <div className="relative w-28 h-28 sm:w-32 sm:h-32 rounded-full overflow-hidden bg-[var(--theme-surface)] ring-2 ring-[var(--theme-border)] group-hover:ring-[var(--theme-accent)]/60 shadow-xs transition-all duration-300">

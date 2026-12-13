@@ -34,7 +34,7 @@ import GrooveCardComposer from "@/Components/GrooveCardComposer";
 import ExportPlaylistModal from "@/Components/ExportPlaylistModal";
 import AddTrackToPlaylistModal from "@/Components/AddTrackToPlaylistModal";
 import PlaylistCover, { extractPlaylistCovers } from "@/Components/PlaylistCover";
-import GrooveLoader from "@/Components/GrooveLoader";
+import ArtworkSkeleton from "@/Components/ArtworkSkeleton";
 import { toast } from "@/lib/toast";
 
 export default function PlaylistDetailClient({ id, initialPlaylist }) {
@@ -251,7 +251,7 @@ export default function PlaylistDetailClient({ id, initialPlaylist }) {
 
     if (!playlist) {
         return (
-            <GrooveLoader fullScreen={true} size={72} />
+            <ArtworkSkeleton />
         );
     }
 

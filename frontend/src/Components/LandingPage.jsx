@@ -2,6 +2,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Signal from "./Signal";
 import Link from "next/link";
 import {
   BookOpen,
@@ -27,7 +28,7 @@ import {
 } from "lucide-react";
 import UserProfileBadge, { NOISE_GRAIN_BG } from "./UserProfileBadge";
 
-export default function LandingPage({ onExplore }) {
+export default function LandingPage() {
   const [activeTab, setActiveTab] = useState("diary"); // 'diary' | 'editions' | 'groovecard' | 'critics'
 
   return (
@@ -39,14 +40,7 @@ export default function LandingPage({ onExplore }) {
             <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-black/40 border border-amber-400/30 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform">
               <img src="/in.svg" alt="GrooveEstrella" className="w-6 h-6 object-contain" />
             </div>
-            <div>
-              <span className="text-lg sm:text-xl font-black tracking-tight font-display text-[var(--theme-fg)]">
-                GrooveEstrella
-              </span>
-              <span className="hidden sm:inline-block ml-2 text-[10px] font-extrabold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">
-                Music Sanctuary
-              </span>
-            </div>
+            <span className="hidden sm:inline text-xl font-bold tracking-tight">GrooveEstrella</span>
           </Link>
 
           <div className="flex items-center gap-3">
@@ -58,7 +52,7 @@ export default function LandingPage({ onExplore }) {
             </Link>
             <Link
               href="/signup"
-              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-zinc-950 font-black text-xs sm:text-sm tracking-wide hover:scale-105 active:scale-95 transition-all shadow-lg shadow-amber-400/20 flex items-center gap-1.5 cursor-pointer"
+              className="px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] font-black text-xs sm:text-sm tracking-wide hover:scale-105 active:scale-95 transition-all shadow-lg shadow-amber-400/20 flex items-center gap-1.5 cursor-pointer"
             >
               <span>Get Started</span>
               <ArrowRight size={14} />
@@ -73,52 +67,32 @@ export default function LandingPage({ onExplore }) {
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-gradient-to-tr from-amber-500/15 via-rose-500/10 to-purple-600/15 rounded-full filter blur-[120px] pointer-events-none -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-8">
-          {/* Tag Pill */}
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300 text-xs font-black uppercase tracking-widest shadow-sm">
-            <Sparkles size={14} className="animate-spin-slow" />
-            <span>The Letterboxd for Music Lovers</span>
-          </div>
-
-          {/* Main Headline */}
-          <h1 className="text-4xl sm:text-6xl md:text-7xl font-black text-[var(--theme-fg)] font-display tracking-tight max-w-4xl mx-auto leading-[1.08]">
-            Your Life in Music. <br className="hidden sm:inline" />
-            <span className="bg-gradient-to-r from-amber-400 via-amber-200 to-amber-500 bg-clip-text text-transparent">
-              Logged, Rated & Remembered.
-            </span>
+          <Link href="/chat" className="inline-flex gap-3 items-center font-semibold text-sm text-[var(--theme-accent)]">
+            <Signal /> Ask Estrella for a song <ArrowRight size={15} />
+          </Link>
+          <h1 className="text-[clamp(2.65rem,6.4vw,5.5rem)] font-bold text-[var(--theme-fg)] font-display tracking-[-.055em] max-w-4xl mx-auto leading-[1.05]">
+            Every record<br />
+            <span className="text-[var(--theme-accent)]">has a memory.</span>
           </h1>
-
-          {/* Subhead */}
-          <p className="text-base sm:text-lg md:text-xl text-[var(--theme-muted)] max-w-2xl mx-auto leading-relaxed">
-            Track every album you spin in a personal music diary, dive into deep MusicBrainz collector pressings, share retro GrooveCards, and earn your verified critic badge.
+          <p className="text-base sm:text-lg text-[var(--theme-muted)] max-w-lg mx-auto leading-relaxed">
+            Keep a listening journal, compare album pressings, and send a friend the song that takes you back.
           </p>
 
           {/* Hero CTAs */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
             <Link
               href="/signup"
-              className="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-zinc-950 font-black text-sm sm:text-base tracking-wide hover:scale-105 active:scale-95 transition-all shadow-xl shadow-amber-400/25 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-8 py-4 rounded-full bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] font-black text-sm sm:text-base tracking-wide hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[var(--theme-accent)]/15 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Start Your Free Music Journal</span>
               <ArrowRight size={18} />
             </Link>
-            {onExplore ? (
-              <button
-                type="button"
-                onClick={onExplore}
-                className="w-full sm:w-auto px-8 py-4 rounded-full bg-[var(--theme-surface)] hover:bg-[var(--theme-card)] border border-[var(--theme-border)] hover:border-amber-400/50 text-sm sm:text-base font-bold text-[var(--theme-fg)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
-              >
-                <span>Explore as Guest</span>
-                <ArrowRight size={16} />
+            <form action="/" method="get" className="w-full sm:w-auto">
+              <input type="hidden" name="explore" value="true" />
+              <button type="submit" className="w-full px-8 py-4 rounded-full bg-[var(--theme-surface)] hover:bg-[var(--theme-card)] text-sm sm:text-base font-bold text-[var(--theme-fg)] transition-colors flex items-center justify-center gap-2 cursor-pointer">
+                Explore as Guest <ArrowRight size={16} />
               </button>
-            ) : (
-              <Link
-                href="/?explore=true"
-                className="w-full sm:w-auto px-8 py-4 rounded-full bg-[var(--theme-surface)] hover:bg-[var(--theme-card)] border border-[var(--theme-border)] hover:border-amber-400/50 text-sm sm:text-base font-bold text-[var(--theme-fg)] transition-all flex items-center justify-center gap-2 cursor-pointer shadow-md"
-              >
-                <span>Explore as Guest</span>
-                <ArrowRight size={16} />
-              </Link>
-            )}
+            </form>
             <Link
               href="/search"
               className="w-full sm:w-auto px-6 py-4 rounded-full text-xs sm:text-sm font-semibold text-[var(--theme-muted)] hover:text-[var(--theme-fg)] transition-all flex items-center justify-center gap-1.5"
@@ -245,7 +219,7 @@ export default function LandingPage({ onExplore }) {
                 Deep Pressings & Editions
               </h3>
               <p className="text-xs sm:text-sm text-[var(--theme-muted)] leading-relaxed">
-                MusicBrainz integration organizes full discographies into an intuitive tree: Master releases, Collector's Editions, vinyl remasters, and regional pressings.
+                MusicBrainz integration organizes full discographies into an intuitive tree: Master releases, Collector’s Editions, vinyl remasters, and regional pressings.
               </p>
             </div>
 
@@ -342,7 +316,7 @@ export default function LandingPage({ onExplore }) {
       {/* FINAL CALL TO ACTION */}
       <section className="py-24 border-t border-[var(--theme-border)] bg-gradient-to-b from-transparent via-amber-500/5 to-transparent text-center relative">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8">
-          <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center text-zinc-950 mx-auto shadow-xl shadow-amber-400/25">
+          <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center text-zinc-950 mx-auto shadow-xl shadow-[var(--theme-accent)]/15">
             <Disc size={36} className="animate-spin-slow" />
           </div>
 
@@ -358,7 +332,7 @@ export default function LandingPage({ onExplore }) {
           <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               href="/signup"
-              className="w-full sm:w-auto px-9 py-4 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-zinc-950 font-black text-base hover:scale-105 active:scale-95 transition-all shadow-xl shadow-amber-400/25 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full sm:w-auto px-9 py-4 rounded-full bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] font-black text-base hover:scale-105 active:scale-95 transition-all shadow-xl shadow-[var(--theme-accent)]/15 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>Create Free Account</span>
               <ArrowRight size={18} />

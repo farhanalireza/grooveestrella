@@ -46,7 +46,6 @@ export default function PlaylistCard({
       }}
       style={[
         styles.container,
-        { backgroundColor: colors.cardBg, borderColor: colors.border },
         animatedStyle,
       ]}
     >
@@ -103,9 +102,8 @@ const styles = StyleSheet.create({
   container: {
     margin: 6,
     borderRadius: 18,
-    borderWidth: 1,
     overflow: 'hidden',
-    padding: 10,
+    padding: 4,
   },
   artwork: {
     width: '100%',
@@ -135,13 +133,13 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   name: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
     fontFamily: FONTS.displaySemiBold,
     marginBottom: 2,
   },
   desc: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: FONTS.body,
   },
   deleteButton: {

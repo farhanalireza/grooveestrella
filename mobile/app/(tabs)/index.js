@@ -1,3 +1,4 @@
+import EstrellaPicks from '../../src/components/EstrellaPicks';
 // app/(tabs)/index.js
 import React, { useState } from 'react';
 import {
@@ -16,14 +17,14 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
-import { COLORS, GRADIENTS, FONTS } from '../../src/constants/theme';
+import { COLORS, FONTS } from '../../src/constants/theme';
 import { ApiService, isUrl } from '../../src/services/api';
 import { useTheme } from '../../src/context/ThemeContext';
 import GlassCard from '../../src/components/GlassCard';
 import GrooveLogo from '../../src/components/GrooveLogo';
 
 export default function HomeScreen() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const [inputText, setInputText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -78,23 +79,12 @@ export default function HomeScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Mission Tag Pill */}
+          {/* Brand mark */}
           <Animated.View
             entering={FadeInDown.duration(600).delay(100)}
-            style={styles.missionTagWrapper}
+            style={styles.brand}
           >
-            <View
-              style={[
-                styles.missionTag,
-                {
-                  backgroundColor: isDark ? 'rgba(232, 168, 124, 0.12)' : 'rgba(154, 74, 47, 0.1)',
-                  borderColor: isDark ? 'rgba(232, 168, 124, 0.25)' : 'rgba(154, 74, 47, 0.2)',
-                },
-              ]}
-            >
-              <GrooveLogo size={18} style={{ marginRight: 8 }} />
-              <Text style={[styles.missionTagText, { color: colors.accent }]}>MUSIC LAYER</Text>
-            </View>
+            <GrooveLogo size={44} color={colors.accent} />
           </Animated.View>
 
           {/* Large Title */}
@@ -102,8 +92,8 @@ export default function HomeScreen() {
             entering={FadeInDown.duration(650).delay(200)}
             style={styles.titleContainer}
           >
-            <Text style={[styles.titleLineOne, { color: colors.text }]}>Share and open music</Text>
-            <Text style={[styles.titleLineTwo, { color: colors.accent }]}>across all platforms</Text>
+            <Text style={[styles.titleLineOne, { color: colors.text }]}>Find a song.</Text>
+            <Text style={[styles.titleLineTwo, { color: colors.accent }]}>Pass it on.</Text>
           </Animated.View>
 
           {/* Subtitle */}
@@ -111,7 +101,7 @@ export default function HomeScreen() {
             entering={FadeInDown.duration(700).delay(300)}
             style={[styles.subtitle, { color: colors.textSecondary }]}
           >
-            Paste a link from Spotify, Apple Music, YouTube—or search for any song title to create a universal link and customizable GrooveCard sharing badge.
+            Search a title or paste a music link. Share it on any platform with a GrooveCard.
           </Animated.Text>
 
           {/* Search Input Bar */}
@@ -130,7 +120,7 @@ export default function HomeScreen() {
 
                 <TextInput
                   style={[styles.textInput, { color: colors.text }]}
-                  placeholder="Paste link or search song title..."
+                  placeholder="Song title or link"
                   placeholderTextColor={colors.textSecondary}
                   value={inputText}
                   onChangeText={(text) => {
@@ -196,21 +186,7 @@ export default function HomeScreen() {
             </Animated.View>
           )}
 
-          {/* Quick Info Tip */}
-          <Animated.View
-            entering={FadeInUp.duration(700).delay(500)}
-            style={styles.tipContainer}
-          >
-            <Ionicons
-              name="information-circle-outline"
-              size={16}
-              color={colors.textSecondary}
-              style={{ opacity: 0.7 }}
-            />
-            <Text style={[styles.tipText, { color: colors.textSecondary }]}>
-              Search title/artist or paste direct links to get universal routing paths.
-            </Text>
-          </Animated.View>
+          <EstrellaPicks onSearch={term => router.push(`/explore?q=${encodeURIComponent(term)}`)} />
 
           {/* Featured Quick Suggestions */}
           <Animated.View
@@ -259,35 +235,15 @@ const styles = StyleSheet.create({
     paddingTop: 30,
     paddingBottom: 110, // Avoid bottom tab bar overlap
   },
-  missionTagWrapper: {
+  brand: {
     marginBottom: 20,
-  },
-  missionTag: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 5,
-    paddingHorizontal: 12,
-    borderRadius: 9999,
-    backgroundColor: 'rgba(232, 168, 124, 0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(232, 168, 124, 0.25)',
-  },
-  sparkleIcon: {
-    marginRight: 6,
-  },
-  missionTagText: {
-    fontSize: 10,
-    fontWeight: '800',
-    fontFamily: FONTS.display,
-    color: '#D4A373',
-    letterSpacing: 2,
   },
   titleContainer: {
     alignItems: 'center',
     marginBottom: 14,
   },
   titleLineOne: {
-    fontSize: 32,
+    fontSize: 42,
     fontWeight: '900',
     fontFamily: FONTS.display,
     color: '#FFFFFF',
@@ -295,7 +251,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   titleLineTwo: {
-    fontSize: 32,
+    fontSize: 42,
     fontWeight: '900',
     fontFamily: FONTS.display,
     color: '#D4A373',
@@ -303,8 +259,8 @@ const styles = StyleSheet.create({
     letterSpacing: -0.5,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 22,
+    fontSize: 16,
+    lineHeight: 24,
     fontFamily: FONTS.body,
     color: COLORS.textSecondary,
     textAlign: 'center',
@@ -317,7 +273,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   searchBarCard: {
-    borderRadius: 24,
+    borderRadius: 36,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.14)',
   },
@@ -345,7 +301,7 @@ const styles = StyleSheet.create({
     marginRight: 4,
   },
   submitButton: {
-    borderRadius: 16,
+    borderRadius: 32,
     overflow: 'hidden',
   },
   submitButtonDisabled: {
@@ -356,7 +312,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 16,
-    borderRadius: 16,
+    borderRadius: 32,
   },
   submitText: {
     color: '#FFFFFF',
@@ -386,19 +342,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     fontFamily: FONTS.body,
     lineHeight: 18,
-  },
-  tipContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    maxWidth: 340,
-    marginBottom: 36,
-  },
-  tipText: {
-    marginLeft: 8,
-    fontSize: 12,
-    fontFamily: FONTS.body,
-    color: 'rgba(137, 146, 165, 0.65)',
-    textAlign: 'center',
   },
   quickSuggestions: {
     width: '100%',

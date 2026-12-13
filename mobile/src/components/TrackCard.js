@@ -103,7 +103,6 @@ export default function TrackCard({
         onPress={handleCardPress}
         style={[
           styles.gridContainer,
-          { backgroundColor: colors.cardBg, borderColor: colors.border },
           animatedStyle,
         ]}
       >
@@ -146,7 +145,6 @@ export default function TrackCard({
       onPress={handleCardPress}
       style={[
         styles.listContainer,
-        { backgroundColor: colors.cardBg, borderColor: colors.border },
         animatedStyle,
       ]}
     >
@@ -197,9 +195,8 @@ const styles = StyleSheet.create({
   listContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    padding: 4,
     borderRadius: 16,
-    borderWidth: 1,
     marginBottom: 8,
   },
   listImage: {
@@ -237,9 +234,8 @@ const styles = StyleSheet.create({
   gridContainer: {
     flex: 1,
     margin: 6,
-    padding: 8,
+    padding: 4,
     borderRadius: 16,
-    borderWidth: 1,
   },
   gridImageWrapper: {
     width: '100%',
@@ -261,13 +257,13 @@ const styles = StyleSheet.create({
     padding: 5,
   },
   gridTitle: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
     fontFamily: FONTS.displaySemiBold,
     marginBottom: 2,
   },
   gridArtist: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: FONTS.body,
   },
 });

@@ -1,6 +1,7 @@
 // src/Components/PlaylistPickerModal.jsx
 "use client";
 
+import { useSheetDrag } from "@/hooks/useSheetDrag";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus, ListMusic, ChevronRight, FolderHeart } from 'lucide-react';
@@ -36,6 +37,8 @@ export default function PlaylistPickerModal() {
     setNewPlaylistName('');
     setNewPlaylistDesc('');
   };
+
+  const sheet = useSheetDrag(handleClose);
 
   const extractTrackData = (raw) => {
     if (!raw) return null;
@@ -164,18 +167,19 @@ export default function PlaylistPickerModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+        <div className="fixed inset-0 z-[600] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm sm:px-4">
           {/* Backdrop click closes modal */}
           <div className="absolute inset-0" onClick={handleClose} />
           
           <motion.div
+            {...sheet.panel}
             initial={{ scale: 0.9, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.9, opacity: 0 }}
             transition={{ type: "spring", damping: 20, stiffness: 300 }}
-            className="relative max-w-md w-full bg-[var(--theme-card)] border border-[var(--theme-border)] text-[var(--theme-fg)] rounded-3xl shadow-2xl p-6 overflow-hidden z-10 flex flex-col max-h-[85vh]"
+            className="relative max-w-md w-full bg-[var(--theme-surface-elevated)] backdrop-blur-2xl border border-[var(--theme-border)] text-[var(--theme-fg)] rounded-t-[30px] sm:rounded-3xl shadow-2xl p-5 pt-0 sm:p-6 overflow-hidden z-10 flex flex-col max-h-[85vh]"
           >
-            {/* Header */}
+            <div {...sheet.handle}><span className="w-11 h-1.5 bg-[var(--theme-muted)]/50 rounded-full" /></div>
             <div className="flex items-center justify-between mb-5">
               <div className="flex items-center gap-2">
                 <ListMusic className="w-5 h-5 text-[var(--theme-accent)]" />

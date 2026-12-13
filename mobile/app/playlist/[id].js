@@ -1,3 +1,4 @@
+import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/playlist/[id].js
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -28,7 +29,6 @@ import {
   PlaylistPickerModal,
   GrooveLinkModal,
   GrooveCardModal,
-  GrooveLoader,
   GrooveAppBar,
 } from '../../src/components';
 import GrooveLogo from '../../src/components/GrooveLogo';
@@ -253,7 +253,7 @@ export default function PlaylistDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
-        <GrooveLoader fullScreen text="Loading Playlist Details..." />
+        <ArtworkSkeleton />
       </SafeAreaView>
     );
   }

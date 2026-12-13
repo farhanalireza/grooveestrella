@@ -1,5 +1,8 @@
+import Signal from "../Signal";
+import ReadAloud from "./ReadAloud";
+import Link from "next/link";
 import React, { useState, useRef, useEffect } from 'react';
-import { Fan, Send, Music, Heart, Zap, Coffee, Headphones, ChevronDown, ChevronUp, Activity, Target } from 'lucide-react';
+import { ArrowLeft, Send, Music, Heart, Zap, Coffee, ChevronDown, ChevronUp } from 'lucide-react';
 import { getMoodSuggestions } from '../../lib/chatAPI';
 import { getSpotifyToken, fetchSpotifyData } from '../../hooks/useSpotify';
 import { TrackCard } from '../CardComponents/TracksCard';
@@ -19,24 +22,23 @@ const MusicChatbot = () => {
     const [messages, setMessages] = useState([
         {
             type: 'bot',
-            content: "Hi! I'm your music mood companion 🎵 Tell me how you're feeling or what you're doing, and I'll find the perfect songs for you!",
+            content: "I’m Estrella. Give me a scene, like a quiet desk at midnight or a kitchen dance party. I’ll pick the first few songs.",
             timestamp: new Date()
         }
     ]);
     const [inputText, setInputText] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [recommendedSongs, setRecommendedSongs] = useState([]);
     const [showSuggestions, setShowSuggestions] = useState(true);
-    const messagesEndRef = useRef(null);
-    const [trackData, setTrackData] = useState([]);
-
-    const scrollToBottom = () => {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    };
-
+    const thread = useRef(null);
     useEffect(() => {
-        scrollToBottom();
-    }, [messages]);
+        const list = thread.current;
+        if (!list || messages.length === 1) return;
+        const last = list.lastElementChild;
+        list.scrollTo({
+            top: last.offsetTop - 16,
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+    }, [messages, isLoading]);
 
     const moodSuggestions = [
         { text: "I'm feeling sad and need comfort", icon: <Heart className="w-4 h-4" /> },
@@ -47,7 +49,7 @@ const MusicChatbot = () => {
     ];
 
     const handleSendMessage = async (messageText = inputText) => {
-        if (!messageText.trim()) return;
+        if (isLoading || !messageText.trim()) return;
 
         const userMessage = {
             type: 'user',
@@ -57,17 +59,18 @@ const MusicChatbot = () => {
 
         setMessages(prev => [...prev, userMessage]);
         setInputText('');
+        setShowSuggestions(false);
         setIsLoading(true);
 
         // Play sent sound
         try { 
             const a = getSentAudio();
-            if (a) { a.currentTime = 0; a.play(); }
+            if (a) { a.currentTime = 0; a.play().catch(() => {}); }
         } catch (e) { }
 
         try {
             const data = await getMoodSuggestions(messageText.trim());
-            console.log(data);
+
 
             if (!data) throw new Error('No response from API');
 
@@ -84,17 +87,17 @@ const MusicChatbot = () => {
                 randomizationSeed: data.randomization_seed || null
             };
 
-            const trackPromises = botMessage.songs.map(track => getDataforCard(track));
-            const allTrackData = await Promise.all(trackPromises);
-            setTrackData(allTrackData);
+            // Editorial picks link straight to search, even if the catalog is offline.
+            if (!data.curated) {
+                botMessage.tracks = await Promise.all(botMessage.songs.map(getDataforCard));
+            }
 
             setMessages(prev => [...prev, botMessage]);
-            setRecommendedSongs(data.recommended_songs || []);
 
             // Play receive sound
             try { 
                 const a = getReceiveAudio();
-                if (a) { a.currentTime = 0; a.play(); }
+                if (a) { a.currentTime = 0; a.play().catch(() => {}); }
             } catch (e) {
                 console.log(e);
             }
@@ -108,12 +111,11 @@ const MusicChatbot = () => {
             };
 
             setMessages(prev => [...prev, fallbackResponse]);
-            setRecommendedSongs(fallbackResponse.songs);
 
             // Play receive sound
             try { 
                 const a = getReceiveAudio();
-                if (a) { a.currentTime = 0; a.play(); }
+                if (a) { a.currentTime = 0; a.play().catch(() => {}); }
             } catch (e) {
                 console.log(e);
             }
@@ -129,121 +131,41 @@ const MusicChatbot = () => {
         }
     };
 
-    const EmotionBadge = ({ emotion }) => {
-        const colors = {
-            'sad': 'bg-blue-100 text-blue-800',
-            'happy': 'bg-yellow-100 text-yellow-800',
-            'romantic': 'bg-pink-100 text-pink-800',
-            'energetic': 'bg-orange-100 text-orange-800',
-            'relaxed': 'bg-green-100 text-green-800',
-            'motivated': 'bg-purple-100 text-purple-800'
-        };
-
-        return (
-            <span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[emotion] || 'bg-gray-100 text-gray-800'}`}>
-                {emotion}
-            </span>
-        );
-    };
-
-    const GenreBadge = ({ genre }) => (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-indigo-100 text-indigo-800">
-            {genre.replace('_', ' ')}
-        </span>
-    );
-
-    const ActivityBadge = ({ activity }) => (
-        <span className="px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
-            <Activity className="w-3 h-3 inline mr-1" />
-            {activity}
-        </span>
-    );
-
     return (
-        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] flex flex-col pb-16 transition-colors duration-300">
+        <div className="h-[calc(100dvh-5.5rem-env(safe-area-inset-bottom))] lg:h-dvh bg-[var(--theme-bg)] text-[var(--theme-fg)] flex flex-col max-w-3xl mx-auto transition-colors duration-300">
             {/* Header */}
-            <div className="bg-[var(--theme-card)]/80 backdrop-blur-md border-b border-[var(--theme-border)] px-4 py-3 flex items-center justify-between sticky top-0 lg:top-16 z-40">
+            <div className="bg-[var(--theme-card)]/80 backdrop-blur-md border-b border-[var(--theme-border)] px-4 py-3 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                    <Headphones className="w-5 h-5 text-[var(--theme-accent)]" />
+                    <Signal active={isLoading} />
                     <div>
-                        <h2 className="text-[var(--theme-fg)] font-semibold text-base">GrooveBot</h2>
-                        <p className="text-xs text-[var(--theme-muted)]">Minimal mood-based assistant</p>
+                        <h2 className="text-[var(--theme-fg)] font-bold text-xl tracking-tight">Estrella</h2>
+                        <p className="text-xs text-[var(--theme-muted)]">Your AI music guide</p>
                     </div>
                 </div>
 
                 <button
-                    className="text-[var(--theme-fg)] cursor-pointer hover:text-[var(--theme-accent)] transition-colors active:scale-90 transform animate-spin"
-                    onClick={() => window.location.href = "/"}
+                    className="text-[var(--theme-fg)] cursor-pointer hover:text-[var(--theme-accent)] transition-colors active:scale-90 rounded-full p-2"
+                    onClick={() => window.location.href = "/?explore=true"}
                     title="Go Home"
                 >
-                    <Fan size={24} />
+                    <ArrowLeft size={22} />
                 </button>
             </div>
 
             {/* Messages */}
-            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4 pb-32 pt-18">
+            <div ref={thread} role="log" aria-label="Conversation" className="relative flex-1 min-h-0 overflow-y-auto px-4 py-6 space-y-5">
                 {messages.map((message, index) => (
                     <div key={index} className={`text-sm ${message.type === 'user' ? 'text-right' : 'text-left'}`}>
-                        <div className={`inline-block px-4 py-2 rounded-lg max-w-[85%] ${message.type === 'user'
+                        <div className={`groove-enter inline-block px-4 py-3 rounded-3xl leading-relaxed max-w-[94%] ${message.type === 'user'
                             ? 'ml-auto bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] rounded-br-none shadow-md font-medium'
-                            : 'bg-[var(--theme-card)] text-[var(--theme-fg)] border border-[var(--theme-border)] rounded-bl-none shadow-lg'
+                            : 'bg-[var(--theme-card)] text-[var(--theme-fg)] rounded-bl-md'
                             }`}>
-                            <p>{message.content}</p>
-
-                            {/* Analysis Data */}
-                            {message.analysis && (
-                                <div className="mt-3 space-y-2">
-                                    {/* Emotions */}
-                                    {message.analysis.emotions?.length > 0 && (
-                                        <div>
-                                            <p className="text-xs font-medium text-[var(--theme-muted)] mb-1">😊 Emotions:</p>
-                                            <div className="flex flex-wrap gap-1">
-                                                {message.analysis.emotions.map((emotion, i) => (
-                                                    <EmotionBadge key={i} emotion={emotion} />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Confidence */}
-                                    {message.confidence !== null && message.confidence !== undefined && (
-                                        <div className="flex items-center gap-1">
-                                            <Target className="w-3 h-3 text-[var(--theme-muted)]" />
-                                            <span className="text-xs text-[var(--theme-muted)]">
-                                                Confidence: {Math.round(message.confidence * 100)}%
-                                            </span>
-                                        </div>
-                                    )}
-
-                                    {/* Activities */}
-                                    {message.activities?.length > 0 && (
-                                        <div>
-                                            <p className="text-xs font-medium text-[var(--theme-muted)] mb-1">🎯 Activities:</p>
-                                            <div className="flex flex-wrap gap-1">
-                                                {message.activities.map((activity, i) => (
-                                                    <ActivityBadge key={i} activity={activity} />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                    {/* Genres */}
-                                    {message.genres?.length > 0 && (
-                                        <div>
-                                            <p className="text-xs font-medium text-[var(--theme-muted)] mb-1">🎵 Genres:</p>
-                                            <div className="flex flex-wrap gap-1">
-                                                {message.genres.map((genre, i) => (
-                                                    <GenreBadge key={i} genre={genre} />
-                                                ))}
-                                            </div>
-                                        </div>
-                                    )}
-                                </div>
-                            )}
+                            <p className="text-base">{message.content}</p>
+                            {message.type === 'bot' && <ReadAloud text={[message.content, ...(message.songs || [])].join(". ")} />}
 
                             {/* Recommended Songs */}
                             {message.songs?.length > 0 && (
-                                <div className="mt-4 bg-[var(--theme-surface)] text-[var(--theme-fg)] border border-[var(--theme-border)] p-3 rounded-xl">
+                                <div className="mt-3 text-[var(--theme-fg)]">
                                     <p className="text-sm font-medium text-[var(--theme-fg)] mb-3 flex items-center gap-2">
                                         <Music className="w-4 h-4 text-[var(--theme-accent)]" />
                                         Recommended Songs ({message.songs.length})
@@ -251,9 +173,10 @@ const MusicChatbot = () => {
 
                                     {/* Grid Layout for Track Cards */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-132 overflow-x-auto">
-                                        {trackData.map((track, i) => (
+                                        {message.tracks?.map((track, i) => (
                                             <div key={i} className="min-w-0">
                                                 <TrackCard
+                                                    trackId={track.trackId}
                                                     url={track.url}
                                                     title={track.title}
                                                     artist={track.artists?.map((artist) => ({ name: artist.name, id: artist.id }))}
@@ -269,12 +192,12 @@ const MusicChatbot = () => {
                                     </div>
 
                                     {/* Fallback: Show song names if TrackCard data is not available */}
-                                    {trackData.length === 0 && (
+                                    {!message.tracks?.length && (
                                         <div className="space-y-1">
                                             {message.songs.slice(0, 5).map((song, i) => (
                                                 <div key={i} className="flex items-center gap-2 text-sm">
                                                     <Music className="w-3 h-3 text-[var(--theme-accent)] flex-shrink-0" />
-                                                    <span className="truncate">{song}</span>
+                                                    <Link href={`/search?q=${encodeURIComponent(song.replace(" – ", " "))}`} className="py-2 text-left hover:underline">{song}</Link>
                                                 </div>
                                             ))}
                                             {message.songs.length > 5 && (
@@ -289,20 +212,26 @@ const MusicChatbot = () => {
 
                             {/* Follow Up */}
                             {message.followUp && (
-                                <div className="mt-3 p-2 bg-[var(--theme-surface)] border border-[var(--theme-border)] rounded-lg text-xs text-[var(--theme-accent)] italic">
-                                    💭 {message.followUp}
+                                <div className="mt-3 text-sm text-[var(--theme-muted)]">
+                                    {message.followUp}
                                 </div>
                             )}
 
-                            {/* Debug Info (Optional) */}
-                            {message.randomizationSeed && (
-                                <div className="mt-2 text-[10px] text-[var(--theme-muted)]">
-                                    Seed: {message.randomizationSeed}
-                                </div>
+                            {message.analysis && (
+                                <details className="mt-3 text-xs text-[var(--theme-muted)]">
+                                    <summary className="cursor-pointer font-medium">How I picked these</summary>
+                                    <div className="mt-2 space-y-1">
+                                        {message.analysis.emotions?.length > 0 && <p>Mood · {message.analysis.emotions.join(", ")}</p>}
+                                        {message.activities?.length > 0 && <p>Activity · {message.activities.join(", ")}</p>}
+                                        {message.genres?.length > 0 && <p>Genres · {message.genres.map(g => g.replaceAll("_", " ")).join(", ")}</p>}
+                                        {message.confidence != null && <p>Match confidence · {Math.round(message.confidence * 100)}%</p>}
+                                        {message.randomizationSeed && <p>Seed · {message.randomizationSeed}</p>}
+                                    </div>
+                                </details>
                             )}
                         </div>
-                        <div className="text-[10px] text-[var(--theme-muted)] mt-1">
-                            {message.timestamp.toLocaleTimeString()}
+                        <div suppressHydrationWarning className="text-[10px] text-[var(--theme-muted)] mt-1">
+                            {message.timestamp.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </div>
                     </div>
                 ))}
@@ -318,23 +247,23 @@ const MusicChatbot = () => {
                     </div>
                 )}
 
-                <div ref={messagesEndRef} />
+
             </div>
 
             {/* Sticky Bottom Container */}
-            <div className="fixed bottom-16 lg:bottom-0 left-0 right-0 bg-[var(--theme-card)]/80 backdrop-blur-md border-t border-[var(--theme-border)]">
-                {/* Quick Suggestions */}
-                <div className={`transition-all duration-300 ease-in-out overflow-hidden ${showSuggestions ? 'max-h-auto opacity-100' : 'max-h-0 opacity-0'
+            <div className="shrink-0 bg-[var(--theme-card)]/80 backdrop-blur-md border-t border-[var(--theme-border)]">
+                {/* Start with a scene */}
+                <div className={`transition-all duration-300 ease-in-out overflow-hidden ${showSuggestions ? 'opacity-100' : 'hidden'
                     }`}>
                     <div className="p-3 border-b border-[var(--theme-border)]">
-                        <p className="text-xs text-[var(--theme-muted)] mb-2 font-medium">Quick Suggestions</p>
-                        <div className="flex flex-wrap gap-2">
+                        <p className="text-xs text-[var(--theme-muted)] mb-2 font-medium">Start with a scene</p>
+                        <div className="flex overflow-x-auto gap-2">
                             {moodSuggestions.map((s, i) => (
                                 <button
                                     key={i}
                                     onClick={() => handleSendMessage(s.text)}
                                     disabled={isLoading}
-                                    className="flex items-center gap-1 px-3 py-1 bg-[var(--theme-surface)] text-[var(--theme-fg)] border border-[var(--theme-border)] rounded-full text-xs hover:bg-[var(--theme-card)] transition-colors transform hover:scale-105 active:scale-95 cursor-pointer"
+                                    className="flex shrink-0 items-center gap-1 px-3 py-2 bg-[var(--theme-surface)] text-[var(--theme-fg)] border border-[var(--theme-border)] rounded-full text-xs hover:bg-[var(--theme-card)] transition-colors transform hover:scale-105 active:scale-95 cursor-pointer"
                                 >
                                     {s.icon}
                                     {s.text}
@@ -348,6 +277,8 @@ const MusicChatbot = () => {
                 <div className="p-3">
                     <div className="flex items-center gap-2">
                         <button
+                            aria-label="Toggle suggestions"
+                            aria-expanded={showSuggestions}
                             onClick={() => setShowSuggestions(prev => !prev)}
                             className="text-[var(--theme-muted)] hover:text-[var(--theme-fg)] transition-colors p-2 hover:bg-[var(--theme-surface)] rounded-lg cursor-pointer"
                         >
@@ -359,13 +290,14 @@ const MusicChatbot = () => {
                             onChange={(e) => setInputText(e.target.value)}
                             onKeyPress={handleKeyPress}
                             placeholder="Tell me how you're feeling..."
-                            className="flex-1 px-3 py-2 bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-fg)] text-sm rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] placeholder-[var(--theme-muted)] font-medium"
+                            className="min-w-0 flex-1 px-4 py-3 bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-fg)] text-base rounded-full focus:outline-none focus:ring-2 focus:ring-[var(--theme-accent)] placeholder-[var(--theme-muted)] font-medium"
                             disabled={isLoading}
                         />
                         <button
+                            aria-label="Send message"
                             onClick={() => handleSendMessage()}
                             disabled={isLoading || !inputText.trim()}
-                            className="bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] p-2 rounded-lg hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer shadow-sm"
+                            className="bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] p-3 rounded-full hover:opacity-90 disabled:opacity-50 transition-colors cursor-pointer shadow-sm"
                         >
                             <Send className="w-4 h-4" />
                         </button>

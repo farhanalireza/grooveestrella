@@ -1,3 +1,4 @@
+import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/track/[id].js
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -27,7 +28,6 @@ import {
   GrooveLinkModal,
   GrooveCardModal,
   MusicLoreAndReviews,
-  GrooveLoader,
   GrooveAppBar,
   PlaylistPickerModal,
 } from '../../src/components';
@@ -152,7 +152,7 @@ export default function TrackDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
-        <GrooveLoader fullScreen text="Loading Track Details..." />
+        <ArtworkSkeleton />
       </SafeAreaView>
     );
   }

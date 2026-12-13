@@ -103,7 +103,6 @@ export default function AlbumCard({
         onPress={handleCardPress}
         style={[
           styles.listContainer,
-          { backgroundColor: colors.cardBg, borderColor: colors.border },
           animatedStyle,
         ]}
       >
@@ -156,7 +155,6 @@ export default function AlbumCard({
       onPress={handleCardPress}
       style={[
         styles.gridContainer,
-        { backgroundColor: colors.cardBg, borderColor: colors.border },
         animatedStyle,
       ]}
     >
@@ -210,9 +208,8 @@ const styles = StyleSheet.create({
   gridContainer: {
     flex: 1,
     margin: 6,
-    padding: 10,
+    padding: 4,
     borderRadius: 18,
-    borderWidth: 1,
   },
   imageWrapper: {
     width: '100%',
@@ -247,22 +244,21 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.mono,
   },
   title: {
-    fontSize: 13,
+    fontSize: 15,
     fontWeight: '700',
     fontFamily: FONTS.displaySemiBold,
     marginBottom: 2,
   },
   artist: {
-    fontSize: 11,
+    fontSize: 13,
     fontFamily: FONTS.body,
   },
   // List
   listContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 10,
+    padding: 4,
     borderRadius: 16,
-    borderWidth: 1,
     marginBottom: 8,
   },
   listImage: {

@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useCallback, useRef, useState, memo } from "
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
+  AudioLines,
   Search,
   ListMusic,
   Music,
@@ -22,6 +23,7 @@ import { motion } from "framer-motion";
 import { useTheme } from "@/contexts/ThemeContext";
 
 const NAV_ITEMS = [
+  { label: "Estrella", icon: <AudioLines size={18} />, section: "Estrella", route: "/chat" },
   {
     label: "Music",
     icon: <Music size={18} />,
@@ -89,6 +91,7 @@ const AppBar = ({
   const activeSection = useMemo(() => {
     const path = pathname || "";
     if (path === "/") return "Music";
+    if (path === "/chat") return "Estrella";
     if (path.startsWith("/search")) return "Search";
     if (path.startsWith("/journal")) return "Journal";
     if (path.startsWith("/lists")) return "Lists";
@@ -176,6 +179,7 @@ const AppBar = ({
               return (
                 <Link
                   key={idx}
+                  aria-current={isActive ? "page" : undefined}
                   href={item.route}
                   prefetch={false}
                   onMouseEnter={() => handlePrefetch(item.route)}
@@ -255,9 +259,9 @@ const AppBar = ({
 
       {/* Floating Mobile Bottom Navigation Bar with Apple-Fluid Active Tab Indicator */}
       {!isJournalEditor && (
-        <div className="lg:hidden fixed bottom-3 inset-x-3 max-w-md mx-auto z-[450] pointer-events-auto">
+        <div className="lg:hidden fixed bottom-[max(.75rem,env(safe-area-inset-bottom))] inset-x-3 max-w-[390px] mx-auto z-[450] pointer-events-auto">
           <nav 
-            className="relative px-1.5 py-1.5 rounded-full bg-[var(--theme-surface-elevated)]/90 backdrop-blur-2xl border border-[var(--theme-border)] shadow-2xl flex justify-between items-center select-none overflow-hidden transition-colors duration-300"
+            className="relative px-1 py-1 rounded-full bg-[var(--theme-surface-elevated)]/90 backdrop-blur-2xl border border-[var(--theme-border)] shadow-2xl flex justify-between items-center select-none overflow-hidden transition-colors duration-300"
           >
             {/* Subtle Top Glass Reflection */}
             <div className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[var(--theme-accent)]/25 to-transparent pointer-events-none" />
@@ -268,6 +272,7 @@ const AppBar = ({
               return (
                 <Link
                   key={idx}
+                  aria-current={isActive ? "page" : undefined}
                   href={item.route}
                   prefetch={false}
                   onMouseEnter={() => handlePrefetch(item.route)}
@@ -289,7 +294,7 @@ const AppBar = ({
                         damping: 34,
                         mass: 0.8,
                       }}
-                      className="absolute inset-0 rounded-full bg-[var(--theme-card)] border border-[var(--theme-accent)]/30 shadow-md shadow-[var(--theme-accent)]/15 -z-10"
+                      className="absolute inset-0 rounded-full bg-[var(--theme-accent)]/15 -z-10"
                     />
                   )}
 
@@ -306,7 +311,7 @@ const AppBar = ({
                   </motion.div>
 
                   {/* Text Label */}
-                  <span className={`relative z-10 text-[9px] font-bold tracking-wider uppercase leading-none transition-colors duration-200 ${
+                  <span className={`relative z-10 text-[10px] font-bold tracking-normal leading-none transition-colors duration-200 ${
                     isActive
                       ? "text-[var(--theme-fg)] font-black"
                       : "text-[var(--theme-muted)] font-semibold"

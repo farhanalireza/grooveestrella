@@ -1,6 +1,7 @@
 // src/Components/GrooveLinkModal.jsx
 "use client";
 
+import { useSheetDrag } from "@/hooks/useSheetDrag";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -129,6 +130,7 @@ const platformMeta = {
 };
 
 export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCard }) {
+  const sheet = useSheetDrag(() => onClose());
   const [mounted, setMounted] = useState(false);
   const [copied, setCopied] = useState(false);
   const [preferredPlatform, setPreferredPlatform] = useState(null);
@@ -352,18 +354,16 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
           {/* Modal Container: only rendered when neither full-screen QR nor GrooveCard is open */}
           {!qrFullScreen && !showGrooveCard && (
           <motion.div
+            {...sheet.panel}
             initial={{ opacity: 0, y: 60, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 60, scale: 0.96 }}
             transition={{ type: "spring", damping: 28, stiffness: 350 }}
-            className="relative w-full max-w-xl bg-[var(--theme-card)] border-t sm:border border-[var(--theme-border)] rounded-t-[32px] sm:rounded-3xl shadow-2xl flex flex-col h-[85vh] sm:h-auto sm:max-h-[88vh] overflow-hidden z-10 font-sans pb-[env(safe-area-inset-bottom,0px)]"
+            className="relative w-full max-w-xl bg-[var(--theme-surface-elevated)] backdrop-blur-2xl border-t sm:border border-[var(--theme-border)] rounded-t-[32px] sm:rounded-3xl shadow-2xl flex flex-col h-[85vh] sm:h-auto sm:max-h-[88vh] overflow-hidden z-10 font-sans pb-[env(safe-area-inset-bottom,0px)]"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Mobile Bottom Sheet Pull Pill */}
-            <div className="sm:hidden w-full flex justify-center pt-2.5 pb-1 shrink-0">
-              <div className="w-12 h-1.5 rounded-full bg-[var(--theme-muted)]/30" />
-            </div>
-
+            <img alt="" aria-hidden="true" src={coverUrl} className="absolute inset-x-0 top-0 w-full h-72 blur-3xl opacity-20 pointer-events-none object-cover -z-10" />
+            <div {...sheet.handle}><span className="w-11 h-1.5 bg-[var(--theme-muted)]/50 rounded-full" /></div>
             {/* Header */}
             <div className="flex items-center justify-between px-5 py-3 sm:py-4 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/90 backdrop-blur-md shrink-0">
               <div className="flex items-center gap-2.5">

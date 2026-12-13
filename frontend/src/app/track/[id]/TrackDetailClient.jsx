@@ -32,7 +32,7 @@ const MusicLoreAndReviews = dynamic(() => import("@/Components/MusicLoreAndRevie
 import EntityReviewsSection from "@/Components/EntityReviewsSection";
 import RatingPieChart from "@/Components/RatingPieChart";
 import UserRatingWidget from "@/Components/UserRatingWidget";
-import GrooveLoader from "@/Components/GrooveLoader";
+import ArtworkSkeleton from "@/Components/ArtworkSkeleton";
 import { toast } from "@/lib/toast";
 import { shareLink } from "@/lib/shareHelper";
 
@@ -255,7 +255,7 @@ export default function TrackDetailClient({ id, initialData }) {
 
     if (!track) {
         return (
-            <GrooveLoader fullScreen={true} size={72} />
+            <ArtworkSkeleton />
         );
     }
 
@@ -292,7 +292,7 @@ export default function TrackDetailClient({ id, initialData }) {
                     title="GrooveEstrella Home"
                 >
                     <img src="/in.svg" alt="GrooveEstrella" className="w-5 h-5 object-contain shrink-0" />
-                    <span className="text-xs font-bold text-[var(--theme-fg)] tracking-tight font-display">GrooveEstrella</span>
+                    <span className="hidden md:inline text-xs font-bold text-[var(--theme-fg)] tracking-tight font-display">GrooveEstrella</span>
                 </div>
 
                 <button 

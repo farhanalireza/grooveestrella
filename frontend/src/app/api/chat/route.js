@@ -1,3 +1,4 @@
+import { selectStartingPoint } from "@/lib/estrella";
 // src/app/api/chat/route.js
 import { query } from '@/lib/db';
 import { MusicNLPProcessor } from '@/lib/nlpProcessor';
@@ -6,9 +7,12 @@ import { NextResponse } from 'next/server';
 const nlpProcessor = new MusicNLPProcessor();
 
 async function getRandomSongsByGenre(genre, limit) {
+  const uri = process.env.DATABASE_URI || process.env.DATABASE_URL;
+  if (!uri || !/^[a-z_]+$/.test(genre)) return [];
+  const random = uri.startsWith('postgres') ? 'RANDOM()' : 'RAND()';
   try {
     const songs = await query(
-      `SELECT ${genre} FROM music_recommendations WHERE ${genre} IS NOT NULL AND ${genre} != '' ORDER BY RAND() LIMIT ?`,
+      `SELECT ${genre} FROM music_recommendations WHERE ${genre} IS NOT NULL AND ${genre} != '' ORDER BY ${random} LIMIT ?`,
       [limit]
     );
     return songs.map(row => row[genre]).filter(Boolean);
@@ -49,11 +53,14 @@ export async function POST(request) {
     // Remove duplicates while maintaining the shuffled order
     const uniqueSongs = Array.from(new Set(recommendedSongs));
 
+    const selection = selectStartingPoint(analysis);
+    const curated = !uniqueSongs.length;
     return NextResponse.json({
-      bot_message: response.message,
-      recommended_songs: uniqueSongs.slice(0, 10),
+      curated,
+      bot_message: curated ? selection.line : response.message,
+      recommended_songs: curated ? selection.songs : uniqueSongs.slice(0, 10),
       genres: responseGenres,
-      follow_up: response.follow_up || '',
+      follow_up: curated ? "Want a different direction? Try a mood like happy, focused or romantic." : response.follow_up || '',
       analysis: {
         emotions: analysis.emotions,
         activities: analysis.activities,

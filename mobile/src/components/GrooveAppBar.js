@@ -19,7 +19,7 @@ import GrooveLogo from './GrooveLogo';
 import { FONTS } from '../constants/theme';
 
 export default function GrooveAppBar({
-  compactBrand = false,
+  compactBrand = true,
   variant = 'pill', // 'pill' (default for detail pages) or 'bar'
   title = '',
   subtitle = '',

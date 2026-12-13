@@ -1,6 +1,7 @@
 // src/Components/AlbumEditionsDrawer.jsx
 "use client";
 
+import { useSheetDrag } from "@/hooks/useSheetDrag";
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,6 +33,7 @@ export default function AlbumEditionsDrawer({
   mainCoverUrl = "",
   onRestoreMainCover = null,
 }) {
+  const sheet = useSheetDrag(() => onClose());
   const [mounted, setMounted] = useState(false);
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -162,7 +164,7 @@ export default function AlbumEditionsDrawer({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[600] flex justify-end">
+        <div className="fixed inset-0 z-[600] flex items-end justify-center sm:items-stretch sm:justify-end">
           {/* Backdrop Blur Overlay */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -175,14 +177,15 @@ export default function AlbumEditionsDrawer({
 
           {/* Slide-over Drawer Container - Fully Responsive & Compact */}
           <motion.div
-            initial={{ x: "100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "100%" }}
+            {...sheet.panel}
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 30, stiffness: 300 }}
-            className="relative w-full max-w-full sm:max-w-xl md:max-w-2xl bg-[var(--theme-card)] border-l border-[var(--theme-border)] shadow-2xl flex flex-col h-full z-10 font-sans overflow-hidden"
+            className="relative w-full max-w-full sm:max-w-xl md:max-w-2xl bg-[var(--theme-surface-elevated)] backdrop-blur-2xl border-l border-[var(--theme-border)] shadow-2xl flex flex-col rounded-t-[30px] sm:rounded-none h-[88dvh] sm:h-full z-10 font-sans overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Drawer Header */}
+            <div {...sheet.handle}><span className="w-11 h-1.5 bg-[var(--theme-muted)]/50 rounded-full" /></div>
             <div className="px-4 py-3.5 sm:px-5 sm:py-4 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/95 backdrop-blur-xl flex items-center justify-between shrink-0">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-[var(--theme-accent)]/15 border border-[var(--theme-accent)]/30 flex items-center justify-center shrink-0 text-[var(--theme-accent)] shadow-sm">

@@ -1,3 +1,4 @@
+import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/album/[id].js
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -27,7 +28,6 @@ import {
   GrooveLinkModal,
   GrooveCardModal,
   MusicLoreAndReviews,
-  GrooveLoader,
   GrooveAppBar,
   PlaylistPickerModal,
 } from '../../src/components';
@@ -367,7 +367,7 @@ export default function AlbumDetailScreen() {
   if (loading) {
     return (
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]}>
-        <GrooveLoader fullScreen text="Loading Album..." />
+        <ArtworkSkeleton />
       </SafeAreaView>
     );
   }

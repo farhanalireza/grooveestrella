@@ -26,7 +26,7 @@ import UserRatingWidget from "@/Components/UserRatingWidget";
 import DiscLoader from "@/Components/DiscLoader";
 import ArtistBioAndLineupTab from "@/Components/ArtistBioAndLineupTab";
 import ArtistLinksTab from "@/Components/ArtistLinksTab";
-import GrooveLoader from "@/Components/GrooveLoader";
+import ArtworkSkeleton from "@/Components/ArtworkSkeleton";
 import { toast } from "@/lib/toast";
 import { shareLink } from "@/lib/shareHelper";
 
@@ -332,7 +332,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
 
     if (!artist) {
         return (
-            <GrooveLoader fullScreen={true} size={72} />
+            <ArtworkSkeleton portrait />
         );
     }
 

@@ -1,3 +1,4 @@
+import SwipeSheet from './SwipeSheet';
 // mobile/src/components/PlaylistPickerModal.js
 import React, { useState, useEffect } from 'react';
 import {
@@ -205,7 +206,7 @@ export default function PlaylistPickerModal({
         style={styles.backdrop}
       >
         <TouchableOpacity style={styles.backdropTouch} activeOpacity={1} onPress={onClose} />
-        <View style={[styles.modalSheet, { backgroundColor: isDark ? '#161622' : '#FFFFFF' }]}>
+        <SwipeSheet onClose={onClose} style={[styles.modalSheet, { backgroundColor: colors.surfaceElevated }]}>
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.headerLeft}>
@@ -329,7 +330,7 @@ export default function PlaylistPickerModal({
               )}
             </ScrollView>
           )}
-        </View>
+        </SwipeSheet>
       </KeyboardAvoidingView>
     </Modal>
   );

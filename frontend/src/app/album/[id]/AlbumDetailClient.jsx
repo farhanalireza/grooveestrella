@@ -25,6 +25,7 @@ import EntityReviewsSection from "@/Components/EntityReviewsSection";
 import RatingPieChart from "@/Components/RatingPieChart";
 import UserRatingWidget from "@/Components/UserRatingWidget";
 import GrooveLoader from "@/Components/GrooveLoader";
+import ArtworkSkeleton from "@/Components/ArtworkSkeleton";
 import DiscLoader from "@/Components/DiscLoader";
 import { toast } from "@/lib/toast";
 import { shareLink } from "@/lib/shareHelper";
@@ -162,7 +163,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
             setSaved(false);
             toast.info(`"${album?.name || 'Album'}" removed from library.`);
         } else if (album) {
-            const artistsList = Array.isArray(album.artists) ? album.artists : [{ name: album.artist || 'Various Artists' }];
+            const artistsList = Array.isArray(album?.artists) ? album.artists : [{ name: album?.artist || 'Various Artists' }];
             const newAlbum = {
                 id: album.id || id,
                 title: album.name || album.title,
@@ -221,44 +222,21 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
         return () => { isMounted = false; };
     }, [id]);
 
-    if (error) {
-        return (
-            <div className="flex flex-col items-center justify-center min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-6">
-                <h2 className="text-2xl font-bold text-red-500 mb-2">Failed to Load Content</h2>
-                <p className="text-[var(--theme-muted)] mb-6 text-center max-w-md">
-                    We couldn't connect to the catalog. Please check your internet connection or try again later.
-                </p>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="bg-[var(--theme-accent)] hover:opacity-90 text-[var(--theme-bg)] font-semibold py-2 px-6 rounded-full transition duration-300 cursor-pointer"
-                >
-                    Retry
-                </button>
-            </div>
-        );
-    }
-
-    if (!album) {
-        return (
-            <GrooveLoader fullScreen={true} size={72} />
-        );
-    }
-
-    const artistsList = Array.isArray(album.artists) ? album.artists : [{ name: album.artist || 'Various Artists' }];
-    const coverUrl = album.images?.[0]?.url || album.coverArt || album.url || 'https://placehold.co/600x600/17020B/E8A87C?text=No+Cover';
+    const artistsList = Array.isArray(album?.artists) ? album.artists : [{ name: album?.artist || 'Various Artists' }];
+    const coverUrl = album?.images?.[0]?.url || album?.coverArt || album?.url || 'https://placehold.co/600x600/17020B/E8A87C?text=No+Cover';
     const displayCoverUrl = (coverUrl.startsWith('http://') || coverUrl.startsWith('https://'))
         ? `/api/cover-proxy?url=${encodeURIComponent(coverUrl)}`
         : coverUrl;
 
     // 1. Extract Album Primary Palette cleanly once per cover artwork (Background FIRST, Contrast Foreground SECOND)
     useEffect(() => {
-        if (!coverUrl) return;
+        if (!album || !coverUrl) return;
         let active = true;
         extractAdaptivePalette(coverUrl, album.name || album.title || "album").then((palette) => {
             if (active) setAlbumPalette(palette);
         });
         return () => { active = false; };
-    }, [coverUrl, album.name, album.title]);
+    }, [coverUrl, album]);
 
     // 2. Sync extracted palette to global ThemeContext when Auto-Adaptive theme is active
     useEffect(() => {
@@ -278,7 +256,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
     const mainAccentColor = albumPalette?.accent || colors?.accent || "#E8A87C";
     const mainAccentFg = albumPalette?.accentFg || colors?.accentFg || "#110D14";
 
-    const totalDurationMs = album.totalDurationMs || tracks.reduce((acc, t) => acc + (t.duration || t.duration_ms || 0), 0);
+    const totalDurationMs = album?.totalDurationMs || tracks.reduce((acc, t) => acc + (t.duration || t.duration_ms || 0), 0);
     function formatTotalDuration(ms) {
         if (!ms) return null;
         const totalMinutes = Math.floor(ms / 60000);
@@ -444,6 +422,29 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
         return tracks && tracks.some((t) => t.side);
     }, [tracks]);
 
+    if (error) {
+        return (
+            <div className="flex flex-col items-center justify-center min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-6">
+                <h2 className="text-2xl font-bold text-red-500 mb-2">Failed to Load Content</h2>
+                <p className="text-[var(--theme-muted)] mb-6 text-center max-w-md">
+                    We couldn't connect to the catalog. Please check your internet connection or try again later.
+                </p>
+                <button
+                    onClick={() => window.location.reload()}
+                    className="bg-[var(--theme-accent)] hover:opacity-90 text-[var(--theme-bg)] font-semibold py-2 px-6 rounded-full transition duration-300 cursor-pointer"
+                >
+                    Retry
+                </button>
+            </div>
+        );
+    }
+
+    if (!album) {
+        return (
+            <ArtworkSkeleton />
+        );
+    }
+
     return (
         <div 
             className="relative min-h-screen pb-32 transition-colors duration-300 w-full max-w-full overflow-x-hidden"
@@ -499,7 +500,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                         title="GrooveEstrella Home"
                     >
                         <img src="/in.svg" alt="GrooveEstrella" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" />
-                        <span className="text-xs font-bold text-white tracking-tight font-display">GrooveEstrella</span>
+                        <span className="hidden md:inline text-xs font-bold text-white tracking-tight font-display">GrooveEstrella</span>
                     </button>
                 </div>
 

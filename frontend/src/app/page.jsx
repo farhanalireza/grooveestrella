@@ -10,6 +10,9 @@ import {
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import axios from "axios";
+import ArtworkFallback from "@/Components/ArtworkFallback";
+import Signal from "@/Components/Signal";
+import { extractAdaptivePalette } from "@/lib/colorExtractor";
 import OfficialListCover from "@/Components/OfficialListCover";
 import DiscLoader from "@/Components/DiscLoader";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
@@ -163,6 +166,8 @@ export default function Home() {
   const [isPending, startTransition] = useTransition();
   const [navigatingId, setNavigatingId] = useState(null);
   const [officialLists, setOfficialLists] = useState([]);
+  const [featured, setFeatured] = useState(FEATURED_ALBUMS[0]);
+  const [tint, setTint] = useState(null);
   const [guestExplore, setGuestExplore] = useState(false);
   const [showTasteBanner, setShowTasteBanner] = useState(false);
 
@@ -276,13 +281,24 @@ export default function Home() {
     });
   };
 
+  useEffect(() => {
+    if (!user && !guestExplore) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      const palette = await extractAdaptivePalette(featured.cover, featured.title);
+      if (active) setTint(palette.accent);
+    }, 180);
+    return () => { active = false; clearTimeout(timer); };
+  }, [featured, guestExplore, user]);
+
   // If visitor is unauthenticated and hasn't chosen to explore the catalog, show marketing showcase
   if (!user && !guestExplore) {
-    return <LandingPage onExplore={() => setGuestExplore(true)} />;
+    return <LandingPage />;
   }
 
   return (
-    <div className="flex-grow flex flex-col items-center justify-start py-10 sm:py-14 px-4 sm:px-6 relative z-10 w-full max-w-5xl mx-auto pb-32">
+    <div className="groove-home groove-enter flex-grow flex flex-col items-center justify-start py-10 sm:py-14 px-4 sm:px-6 relative z-10 w-full max-w-5xl mx-auto pb-32">
+      <div className="groove-aura" aria-hidden="true" style={{ color: tint || "var(--theme-accent)" }} />
       {/* Non-intrusive Personalization Banner for new listeners */}
       {showTasteBanner && (
         <div className="w-full max-w-xl mb-6 p-4 rounded-3xl bg-gradient-to-r from-amber-400/15 via-yellow-400/10 to-amber-400/15 border border-amber-400/35 flex items-center justify-between gap-4 animate-fade-in shadow-md">
@@ -325,34 +341,26 @@ export default function Home() {
       {/* Hero Header Section */}
       <div className="max-w-2xl w-full text-center mb-10">
         
-        {/* Mission Tag */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[var(--theme-border)] bg-[var(--theme-surface)] text-[var(--theme-accent)] text-[10px] font-bold tracking-widest uppercase mb-6">
-          <Sparkles className="w-3 h-3 text-[var(--theme-accent)]" />
-          <span>Music Layer</span>
-        </div>
-
-        <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight mb-4 font-display leading-[1.1] text-[var(--theme-fg)]">
-          Share and open music <br className="hidden sm:block" />
-          <span className="bg-gradient-to-r from-[var(--theme-accent)] via-[var(--theme-fg)] to-[var(--theme-accent-bg)] bg-clip-text text-transparent">
-            across all platforms
-          </span>
+        <img src="/in.svg" alt="GrooveEstrella" className="size-11 mx-auto mb-5" />
+        <h1 className="text-[clamp(2.55rem,6vw,4.75rem)] font-bold tracking-[-.055em] mb-4 font-display leading-[1.04] text-[var(--theme-fg)]">
+          Find a song.<br />
+          <span className="text-[var(--theme-accent)]">Pass it on.</span>
         </h1>
-
-        <p className="text-[var(--theme-muted)] text-sm sm:text-base max-w-lg mx-auto mb-8 leading-relaxed font-body">
-          Paste a link from Spotify, Apple Music, YouTube—or search for any song title to create a universal link and customizable GrooveCard sharing badge.
+        <p className="text-[var(--theme-muted)] text-base max-w-sm mx-auto mb-6 leading-relaxed">
+          Search a title or paste a music link. Share it on any platform with a GrooveCard.
         </p>
 
         {/* Universal Input Search Form */}
         <div className="w-full max-w-xl mx-auto mb-4">
           <form onSubmit={handleSearchSubmit}>
-            <div className="relative flex items-center p-2 rounded-2xl sm:rounded-3xl border border-[var(--theme-border)] bg-[var(--theme-card)]/85 backdrop-blur-2xl focus-within:border-[var(--theme-accent)] focus-within:ring-2 focus-within:ring-[var(--theme-accent)]/30 shadow-xl transition-all duration-300 overflow-hidden">
+            <div className="relative flex items-center p-2 rounded-full border border-[var(--theme-border)] bg-[var(--theme-card)]/85 backdrop-blur-2xl focus-within:border-[var(--theme-accent)] focus-within:ring-2 focus-within:ring-[var(--theme-accent)]/30 shadow-xl transition-all duration-300 overflow-hidden">
               <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-[var(--theme-accent)]/20 to-transparent pointer-events-none" />
               <div className="pl-3 text-[var(--theme-muted)] shrink-0">
                 <Search className="w-5 h-5" />
               </div>
               <input
                 type="text"
-                placeholder="Paste link or search song title..."
+                placeholder="Song title or link"
                 value={inputUrl}
                 onChange={(e) => setInputUrl(e.target.value)}
                 disabled={loading}
@@ -372,7 +380,7 @@ export default function Home() {
               <button
                 type="submit"
                 disabled={loading || !inputUrl.trim()}
-                className="bg-[var(--theme-accent-bg)] hover:opacity-90 text-[var(--theme-accent-fg)] px-5 py-2.5 rounded-xl sm:rounded-2xl flex items-center justify-center gap-1.5 text-sm font-bold shadow-lg shadow-[var(--theme-accent)]/20 transition-all duration-300 disabled:opacity-50 active:scale-95 shrink-0 cursor-pointer"
+                className="bg-[var(--theme-accent-bg)] hover:opacity-90 text-[var(--theme-accent-fg)] px-4 py-2.5 rounded-full flex items-center justify-center gap-1.5 text-sm font-bold shadow-lg shadow-[var(--theme-accent)]/20 transition-all duration-300 disabled:opacity-50 active:scale-95 shrink-0 cursor-pointer"
               >
                 <span>
                   {loading ? "Routing..." : isUrl(inputUrl) ? "Convert" : "Search"}
@@ -382,6 +390,10 @@ export default function Home() {
             </div>
           </form>
         </div>
+
+        <Link href="/chat" className="inline-flex gap-3 items-center text-sm font-semibold py-2 px-4 rounded-full hover:bg-[var(--theme-surface)] transition-colors">
+          <Signal /> Ask Estrella for a mood mix <ArrowRight size={16} />
+        </Link>
 
         {/* Error Message */}
         {error && (
@@ -465,7 +477,7 @@ export default function Home() {
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-black text-[var(--theme-fg)] tracking-tight">
-                Iconic Masterpieces & Discoveries
+                Records to revisit
               </h2>
             </div>
 
@@ -486,21 +498,24 @@ export default function Home() {
                 <div
                   key={alb.id}
                   onClick={() => handleOpenAlbum(alb.id)}
-                  onMouseEnter={() => router.prefetch(`/album/${alb.id}`)}
+                  role="link"
+                  tabIndex={0}
+                  onFocus={() => setFeatured(alb)}
+                  onKeyDown={event => { if (event.key === "Enter") handleOpenAlbum(alb.id); }}
+                  onMouseEnter={() => { setFeatured(alb); router.prefetch(`/album/${alb.id}`); }}
                   onTouchStart={() => router.prefetch(`/album/${alb.id}`)}
-                  className={`group bg-[var(--theme-card)]/80 hover:bg-[var(--theme-card)] border border-[var(--theme-border)] hover:border-[var(--theme-accent)]/50 rounded-3xl p-3 sm:p-3.5 shadow-md hover:shadow-xl transition-all duration-300 flex flex-col text-left ${
+                  className={`group groove-cover p-1 flex flex-col text-left ${
                     isCurrentNavigating ? "opacity-75 pointer-events-none cursor-wait" : "cursor-pointer"
                   }`}
                 >
                   {/* Artwork Cover Box */}
                   <div className="relative aspect-square w-full rounded-2xl overflow-hidden bg-[var(--theme-surface)] border border-[var(--theme-border)] mb-3 shadow-inner">
+                    <ArtworkFallback title={alb.title} />
                     <img
                       src={alb.cover}
                       alt={alb.title}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      onError={(e) => {
-                        e.currentTarget.src = "https://placehold.co/400x400/17020B/E8A87C?text=Album";
-                      }}
+                      className="relative w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      onError={event => { event.currentTarget.hidden = true; }}
                     />
                     
                     {/* Badge Pill */}
@@ -569,6 +584,9 @@ export default function Home() {
                 <div
                   key={art.id}
                   onClick={() => handleOpenArtist(art.id)}
+                  role="link"
+                  tabIndex={0}
+                  onKeyDown={event => { if (event.key === "Enter") handleOpenArtist(art.id); }}
                   onMouseEnter={() => router.prefetch(`/artist/${art.id}`)}
                   onTouchStart={() => router.prefetch(`/artist/${art.id}`)}
                   className={`group flex flex-col items-center text-center p-2.5 rounded-2xl hover:bg-[var(--theme-card)]/60 transition-all duration-200 ${
@@ -576,13 +594,12 @@ export default function Home() {
                   }`}
                 >
                   <div className="relative w-18 h-18 sm:w-20 sm:h-20 aspect-square rounded-full overflow-hidden border-2 border-[var(--theme-border)] group-hover:border-[var(--theme-accent)] shadow-md group-hover:shadow-lg transition-all duration-300 mb-2">
+                    <ArtworkFallback title={art.name} portrait />
                     <img
                       src={art.image}
                       alt={art.name}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                      onError={(e) => {
-                        e.currentTarget.src = "https://placehold.co/200x200/17020B/E8A87C?text=Artist";
-                      }}
+                      className="relative w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                      onError={event => { event.currentTarget.hidden = true; }}
                     />
                     {isCurrentNavigating && (
                       <div className="absolute inset-0 bg-black/60 backdrop-blur-[1px] flex items-center justify-center animate-fade-in z-20">
@@ -609,7 +626,7 @@ export default function Home() {
               Genre Exploration
             </span>
             <h3 className="text-lg sm:text-xl font-bold text-[var(--theme-fg)] mt-1">
-              Explore by Musical Sound & Style
+              Browse by sound
             </h3>
           </div>
 

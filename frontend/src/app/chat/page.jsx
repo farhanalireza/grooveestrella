@@ -6,7 +6,7 @@ import MusicChatbot from '@/Components/chat/MusicChatbotUI';
 
 export default function ChatPage() {
   return (
-    <div className='w-full min-h-screen bg-black text-white'>
+    <div className='w-full bg-[var(--theme-bg)] text-[var(--theme-fg)]'>
       <MusicChatbot />
     </div>
   );
