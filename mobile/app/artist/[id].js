@@ -52,7 +52,7 @@ export default function ArtistDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
 
   const [artist, setArtist] = useState(null);
   const [topTracks, setTopTracks] = useState([]);
@@ -249,27 +249,8 @@ export default function ArtistDetailScreen() {
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]} edges={['left', 'right']}>
-      {/* Dynamic Ambient Blur Backdrop */}
-      <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-        <Image
-          source={{ uri: avatarUrl }}
-          style={[StyleSheet.absoluteFillObject, { opacity: isDark ? 0.68 : 0.82 }]}
-          blurRadius={Platform.OS === 'ios' ? 26 : 16}
-          resizeMode="cover"
-        />
-        <LinearGradient
-          colors={[
-            'rgba(0, 0, 0, 0.45)',
-            isDark ? 'rgba(23, 2, 11, 0.65)' : 'rgba(250, 244, 235, 0.65)',
-            colors.bg,
-          ]}
-          locations={[0, 0.45, 0.95]}
-          style={StyleSheet.absoluteFillObject}
-        />
-      </View>
-
-      {/* Floating Pill Top Bar (Back + Logo/Wordmark + Native Share) */}
       <GrooveAppBar
+        compactBrand
         variant="pill"
         title={artistName}
         shareData={{ title: shareTitle, message: shareMessage, url: shareUrl }}
@@ -279,19 +260,21 @@ export default function ArtistDetailScreen() {
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: (Platform.OS === 'ios' ? Math.max(insets.top, 44) : Math.max(insets.top, 24)) + 60,
             paddingBottom: insets.bottom + 48,
           },
         ]}
         showsVerticalScrollIndicator={false}
       >
-        {/* Centered Apple Music Style Hero */}
-        <Animated.View entering={FadeInDown.duration(400)} style={styles.heroCenterContainer}>
-          {/* Circular Artist Avatar */}
-          <View style={styles.avatarWrapper}>
-            <Image source={{ uri: avatarUrl }} style={styles.avatarImage} resizeMode="cover" />
-          </View>
+        <View style={styles.portrait}>
+          <Image source={{ uri: avatarUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+          <LinearGradient
+            colors={['transparent', colors.bg]}
+            locations={[0.55, 1]}
+            style={StyleSheet.absoluteFillObject}
+          />
+        </View>
 
+        <Animated.View entering={FadeInDown.duration(400)} style={styles.heroCenterContainer}>
           {/* Artist Name */}
           <View style={styles.titleRow}>
             <Text style={[styles.artistNameText, { color: colors.text }]}>{artistName}</Text>
@@ -542,32 +525,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
   },
-  avatarWrapper: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(71, 11, 36, 0.4)',
-    borderWidth: 3,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 16 },
-        shadowOpacity: 0.6,
-        shadowRadius: 28,
-      },
-      android: {
-        elevation: 16,
-      },
-    }),
-  },
-  avatarImage: {
-    width: '100%',
-    height: '100%',
+  portrait: {
+    marginHorizontal: -20,
+    aspectRatio: 1,
   },
   titleRow: {
-    marginTop: 18,
     paddingHorizontal: 12,
   },
   artistNameText: {

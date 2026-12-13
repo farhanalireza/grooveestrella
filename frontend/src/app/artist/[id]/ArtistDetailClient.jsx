@@ -332,7 +332,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
             </div>
 
             {/* TOP NAVIGATION: Back + GrooveEstrella Brand Pill on Left, Share on Right */}
-            <header className="relative z-30 w-full flex items-center justify-between px-4 sm:px-6 md:px-12 pt-4 sm:pt-6 max-w-7xl mx-auto">
+            <header className="absolute inset-x-0 top-0 md:relative z-30 w-full flex items-center justify-between px-4 sm:px-6 md:px-12 pt-[max(1rem,env(safe-area-inset-top))] md:pt-6 max-w-7xl mx-auto">
                 <div className="flex items-center bg-black/60 hover:bg-black/80 backdrop-blur-md rounded-full border border-white/20 shadow-lg p-1 transition-colors">
                     <button 
                         onClick={handleBack}
@@ -344,11 +344,11 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                     <div className="h-4 w-px bg-white/20 mx-1" />
                     <button
                         onClick={() => router.push("/")}
-                        className="flex items-center gap-1.5 pl-1 pr-3 py-1 hover:bg-white/15 rounded-full active:scale-95 transition cursor-pointer select-none"
+                        className="flex items-center gap-1.5 px-2 py-2 md:pl-1 md:pr-3 md:py-1 hover:bg-white/15 rounded-full active:scale-95 transition cursor-pointer select-none"
                         title="GrooveEstrella Home"
                     >
                         <img src="/in.svg" alt="GrooveEstrella" className="w-4 h-4 sm:w-5 sm:h-5 object-contain shrink-0" />
-                        <span className="text-xs font-bold text-white tracking-tight font-display">GrooveEstrella</span>
+                        <span className="hidden md:inline text-xs font-bold text-white tracking-tight font-display">GrooveEstrella</span>
                     </button>
                 </div>
 
@@ -361,40 +361,18 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 </button>
             </header>
 
-            {/* =========================================================================
-                MOBILE HERO: Solid primary color at top -> Seamless emergence of artist image -> Seamless fade back to primary color
-            ========================================================================= */}
-            <div className="md:hidden relative z-10 w-full max-w-full">
-                {/* 1. Artist Image Container: Starts as solid mainBgColor behind navigation, image emerges like shadow, dissolves back */}
-                <div className="relative w-full overflow-hidden" style={{ backgroundColor: mainBgColor }}>
-                    {/* The Artist Image: Full width, full height, no parts hidden, smoothly masked at boundaries */}
-                    <img 
-                        src={displayCoverUrl} 
-                        alt={artist.name} 
-                        className="w-full h-auto block select-none"
-                        style={{
-                            maskImage: 'linear-gradient(to bottom, transparent 0px, black 36px, black calc(100% - 44px), transparent 100%)',
-                            WebkitMaskImage: 'linear-gradient(to bottom, transparent 0px, black 36px, black calc(100% - 44px), transparent 100%)'
-                        }}
-                        onError={(e) => { e.currentTarget.src = 'https://placehold.co/800x800/17020B/E8A87C?text=Artist'; }}
-                    />
-
-                    {/* Top Scrim Overlay: Smooth transition from solid primary color into the emerging image */}
-                    <div 
-                        className="absolute inset-x-0 top-0 h-16 pointer-events-none z-20"
-                        style={{
-                            background: `linear-gradient(to bottom, ${mainBgColor} 0%, ${mainBgColor}99 40%, transparent 100%)`
-                        }}
-                    />
-
-                    {/* Bottom Scrim Overlay: Smooth transition from image back into solid primary color */}
-                    <div 
-                        className="absolute inset-x-0 bottom-0 h-20 pointer-events-none z-20"
-                        style={{
-                            background: `linear-gradient(to bottom, transparent 0%, ${mainBgColor}99 50%, ${mainBgColor} 100%)`
-                        }}
-                    />
-                </div>
+            {/* Mobile portrait fades into the artist palette beneath the floating controls. */}
+            <div className="md:hidden relative z-10 w-full">
+                <img
+                    src={displayCoverUrl}
+                    alt={artist.name}
+                    className="block w-full h-auto select-none"
+                    style={{
+                        maskImage: 'linear-gradient(black 55%, rgba(0,0,0,0.85) 69%, rgba(0,0,0,0.15) 94%, transparent)',
+                        WebkitMaskImage: 'linear-gradient(black 55%, rgba(0,0,0,0.85) 69%, rgba(0,0,0,0.15) 94%, transparent)'
+                    }}
+                    onError={(e) => { e.currentTarget.src = 'https://placehold.co/800x800/17020B/E8A87C?text=Artist'; }}
+                />
 
                 {/* 2. Mobile Artist Info & Header Content (Directly on the solid base color, 100% readable) */}
                 <div 

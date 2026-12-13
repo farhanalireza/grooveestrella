@@ -19,6 +19,7 @@ import GrooveLogo from './GrooveLogo';
 import { FONTS } from '../constants/theme';
 
 export default function GrooveAppBar({
+  compactBrand = false,
   variant = 'pill', // 'pill' (default for detail pages) or 'bar'
   title = '',
   subtitle = '',
@@ -90,8 +91,8 @@ export default function GrooveAppBar({
         pointerEvents="box-none"
         style={[styles.floatingPillWrapper, { top: topInset + 6 }]}
       >
-        <View style={styles.pillContainer}>
-          {Platform.OS === 'ios' ? (
+        <View style={[styles.pillContainer, compactBrand && { width: 148 }]}>
+          {compactBrand ? null : Platform.OS === 'ios' ? (
             <BlurView intensity={70} tint="dark" style={StyleSheet.absoluteFill} />
           ) : (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(23, 2, 11, 0.88)' }]} />
@@ -111,14 +112,14 @@ export default function GrooveAppBar({
             <View style={styles.pillCirclePlaceholder} />
           )}
 
-          {/* Center Brand Identity: GrooveLogo + GrooveEstrella Wordmark */}
           <TouchableOpacity
             onPress={() => router.replace('/(tabs)/index')}
             activeOpacity={0.8}
+            accessibilityLabel="GrooveEstrella Home"
             style={styles.pillBrandCenter}
           >
-            <GrooveLogo size={18} color="#E8A87C" style={{ marginRight: 6 }} />
-            <Text style={styles.pillBrandWordmark}>GrooveEstrella</Text>
+            <GrooveLogo size={18} color="#E8A87C" style={{ marginRight: compactBrand ? 0 : 6 }} />
+            {!compactBrand && <Text style={styles.pillBrandWordmark}>GrooveEstrella</Text>}
           </TouchableOpacity>
 
           {/* Right Circular Share Button (Native Share Sheet) */}
