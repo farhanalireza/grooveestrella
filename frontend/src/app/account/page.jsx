@@ -1,6 +1,7 @@
 // src/app/account/page.jsx
 "use client";
 
+import { cloudScore, mergeJournal } from "@/lib/journalView";
 import { MusicDNA, ProfileCover } from "@/Components/ListeningProfile";
 import React, { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
@@ -191,20 +192,14 @@ function AccountDashboardContent() {
             title: j.music_entities?.title || "Untitled",
             subtitle: j.music_entities?.artist_credit || "",
             image: j.music_entities?.cover_art_url || "",
-            rating: j.user_ratings?.score || 0,
+            ...cloudScore(j.user_ratings),
             review: j.entry_text || "",
             mood: j.mood || "",
             date: j.listened_date || j.created_at,
             isPublic: j.is_public ?? true,
           }));
 
-          const combined = [...formatted];
-          localLogs.forEach((loc) => {
-            if (!combined.some((c) => c.id === loc.id || (c.targetId === loc.targetId && c.date === loc.date))) {
-              combined.push(loc);
-            }
-          });
-          setJournalLogs(combined);
+          setJournalLogs(mergeJournal(formatted, localLogs));
           return;
         }
       } catch (_) {}
@@ -672,7 +667,7 @@ function AccountDashboardContent() {
                 Listening Diary & Logbook
               </h2>
               <p className="text-xs text-[var(--theme-muted)]">
-                Chronological timeline of logged albums, ratings, and critical notes
+                Artists, albums and songs you’ve logged
               </p>
             </div>
 

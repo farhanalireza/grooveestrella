@@ -90,7 +90,12 @@ const PLATFORM_CONFIG = [
   },
 ];
 
-export default function GrooveLinkModal({
+export default function GrooveLinkModal(props) {
+  if (!props.visible) return null;
+  return <OpenDrawer {...props} />;
+}
+
+function OpenDrawer({
   visible,
   onClose,
   item = null,
@@ -227,17 +232,14 @@ export default function GrooveLinkModal({
     <Modal
       visible={visible}
       transparent
-      animationType="slide"
+      animationType="fade"
+      hardwareAccelerated
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
         <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={onClose} />
 
         <SwipeSheet onClose={onClose} style={[styles.modalCard, { backgroundColor: colors.surfaceElevated, borderColor: colors.border }]}>
-          {effectiveImageUrl && !imgError ? (
-            <Image source={{ uri: effectiveImageUrl }} blurRadius={38} pointerEvents="none"
-              style={[StyleSheet.absoluteFillObject, { opacity: 0.14 }]} />
-          ) : null}
           <LinearGradient
             colors={['rgba(255, 255, 255, 0.25)', 'rgba(255, 255, 255, 0.05)', 'transparent']}
             start={{ x: 0, y: 0 }}

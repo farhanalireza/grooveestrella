@@ -729,6 +729,7 @@ export default function AlbumDetailScreen() {
 
         {/* Music Lore & Reviews Section */}
         <MusicLoreAndReviews
+          tags={albumData?.genres || []}
           entityType="album"
           entityId={String(albumData?.id || id)}
           entityTitle={albumTitle}

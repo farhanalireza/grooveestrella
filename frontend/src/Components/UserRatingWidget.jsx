@@ -57,7 +57,7 @@ export default function UserRatingWidget({
           setUserRating(parsed);
           setRatingSystem("stars");
         } else if (parsed && typeof parsed.score === "number") {
-          setUserRating(parsed.score);
+          setUserRating(parsed.system === "score" ? (parsed.numericalScore ?? parsed.score) : parsed.score);
           setRatingSystem(parsed.system || "stars");
         }
       } else {
@@ -74,7 +74,7 @@ export default function UserRatingWidget({
 
     const handleRatingUpdate = (e) => {
       if (e.detail?.id === id && e.detail?.type === type) {
-        setUserRating(e.detail.score || 0);
+        setUserRating(e.detail.system === "score" ? (e.detail.numericalScore ?? e.detail.score) : e.detail.score || 0);
         if (e.detail.system) setRatingSystem(e.detail.system);
       }
     };
@@ -150,6 +150,7 @@ export default function UserRatingWidget({
   // Quick-rate: saves rating and automatically logs to journal without review text or tags
   const handleQuickRate = async (score) => {
     const prevRating = userRating;
+    setRatingSystem("stars");
     setUserRating(score);
     setShowQuickRate(false);
     setHoverStar(0);
@@ -267,6 +268,7 @@ export default function UserRatingWidget({
 
       toast.success(`Rated ${score}/10 ⭐ (Logged to Journal)`);
     } catch (err) {
+      setRatingSystem(ratingSystem);
       setUserRating(prevRating);
       toast.error("Failed to save rating");
     }
@@ -277,6 +279,13 @@ export default function UserRatingWidget({
     setShowQuickRate(false);
     try {
       localStorage.removeItem(storageKey);
+      const entries = JSON.parse(localStorage.getItem("groove_journal_logs") || "[]");
+      const existing = entries.find(row => row.targetId === id && row.targetType === type);
+      if (existing) {
+        existing.rating = 0;
+        existing.numericalScore = 0;
+        localStorage.setItem("groove_journal_logs", JSON.stringify(entries));
+      }
       window.dispatchEvent(
         new CustomEvent("groove-rating-changed", {
           detail: { id, type, score: 0 },
@@ -311,6 +320,8 @@ export default function UserRatingWidget({
       : null;
 
   const isArtist = type === "artist";
+  const stars = ratingSystem === "score" ? Math.round(userRating / 10) : userRating;
+  const scoreLabel = ratingSystem === "score" ? `${userRating}/100` : `${userRating}/10`;
 
   if (!isLoaded) {
     return null;
@@ -343,7 +354,7 @@ export default function UserRatingWidget({
             }`}
             title={
               userRating > 0
-                ? `Your rating: ${userRating}/10. Tap to change.`
+                ? `Your rating: ${scoreLabel}. Tap to change.`
                 : "Tap to quickly rate"
             }
           >
@@ -357,7 +368,7 @@ export default function UserRatingWidget({
               }`}
             />
             <span className="font-extrabold tracking-tight">
-              {userRating > 0 ? `${userRating}★` : "Rate"}
+              {userRating > 0 ? scoreLabel : "Rate"}
             </span>
           </button>
 
@@ -406,7 +417,7 @@ export default function UserRatingWidget({
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-[var(--theme-fg)] flex items-center gap-1">
                   <Star size={12} className="text-amber-400" />
-                  <span>{hoverStar > 0 ? STAR_DESCRIPTORS[hoverStar] : userRating > 0 ? STAR_DESCRIPTORS[userRating] : "Quick Rate (1-10)"}</span>
+                  <span>{hoverStar > 0 ? STAR_DESCRIPTORS[hoverStar] : userRating > 0 ? STAR_DESCRIPTORS[stars] : "Quick Rate (1-10)"}</span>
                 </span>
                 {userRating > 0 && (
                   <button
@@ -425,7 +436,7 @@ export default function UserRatingWidget({
                 onMouseLeave={() => setHoverStar(0)}
               >
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => {
-                  const isActive = (hoverStar || userRating) >= star;
+                  const isActive = (hoverStar || stars) >= star;
                   return (
                     <button
                       key={star}
@@ -481,7 +492,7 @@ export default function UserRatingWidget({
         subtitle={itemSubtitle}
         image={itemImage}
         year={itemYear || year}
-        initialRating={userRating}
+        initialRating={stars}
       />
     </>
   );

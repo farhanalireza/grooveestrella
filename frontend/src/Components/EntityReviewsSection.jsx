@@ -1,5 +1,8 @@
 // src/Components/EntityReviewsSection.jsx
 "use client";
+import useLocalText from "@/hooks/useLocalText";
+import JournalTag from "./JournalTag";
+import { formats, scoreOf } from "@/lib/journalView";
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
@@ -106,6 +109,8 @@ export default function EntityReviewsSection({
     };
   }, [mbid, sortBy, fetchReviews]);
 
+  const [rawLocalRating] = useLocalText(`groove_user_rating_${type}_${mbid}`);
+  const [rawLocalJournal] = useLocalText("groove_journal_logs");
   // Combine server reviews with instant local storage activity for zero-latency response
   const mergedReviews = useMemo(() => {
     let list = [...reviews];
@@ -113,24 +118,23 @@ export default function EntityReviewsSection({
 
     try {
       // Check local user rating
-      const rawLocalRating = localStorage.getItem(`groove_user_rating_${type}_${mbid}`);
       let localScore = 0;
       let localSystem = "stars";
       if (rawLocalRating) {
         const parsed = JSON.parse(rawLocalRating);
-        localScore = typeof parsed === "number" ? parsed : (parsed?.score || 0);
+        localScore = typeof parsed === "number" ? parsed : parsed?.system === "score" ? (parsed.numericalScore ?? parsed.score) / 10 : parsed?.score || 0;
         localSystem = parsed?.system || "stars";
       }
 
       // Check local journal log
-      const rawLocalJournal = localStorage.getItem("groove_journal_logs");
       let localLog = null;
       if (rawLocalJournal) {
         const logs = JSON.parse(rawLocalJournal);
         localLog = logs.find((l) => l.targetId === mbid && l.targetType === type) || null;
       }
 
-      const activeLocalScore = localLog?.rating || localScore || null;
+      const activeLocalScore = (localLog && scoreOf(localLog)) || localScore || null;
+      if ((localLog?.is_public ?? localLog?.isPublic) === false) localLog = null;
       const activeLocalReview = localLog?.review || localLog?.entry_text || null;
       const currentUserId = user?.id || "guest";
       const currentUsername =
@@ -154,7 +158,7 @@ export default function EntityReviewsSection({
 
       if (!alreadyInList && (activeLocalScore || activeLocalReview)) {
         list.unshift({
-          id: `local_${Date.now()}`,
+          id: `local_${type}_${mbid}`,
           userId: currentUserId,
           username: currentUsername,
           displayName: currentDisplayName,
@@ -173,7 +177,7 @@ export default function EntityReviewsSection({
     } catch (_) {}
 
     return list;
-  }, [reviews, mbid, type, user, authProfile]);
+  }, [reviews, mbid, type, user, authProfile, rawLocalRating, rawLocalJournal]);
 
   // Filter items based on active tab
   const filteredItems = useMemo(() => {
@@ -254,14 +258,13 @@ export default function EntityReviewsSection({
       <div className="flex items-center justify-between flex-wrap gap-3 border-b border-[var(--theme-border)]/50 pb-3.5">
         <div>
           <div className="flex items-center gap-2 text-xs font-bold text-[var(--theme-accent)] uppercase tracking-widest">
-            <MessageSquare size={14} />
-            <span>Community Ratings &amp; Reviews</span>
+            <JournalTag type={type} /> <span className="truncate max-w-56">{title}</span>
           </div>
           <h2 className="text-2xl font-black text-[var(--theme-fg)] tracking-tight font-display mt-0.5">
-            Public Ratings &amp; Reviews
+            Ratings &amp; reviews
           </h2>
           <p className="text-xs text-[var(--theme-muted)] mt-1">
-            Ratings on GrooveEstrella are always public. Anyone who rated or reviewed appears below.
+            Ratings are public. Only public reviews appear here.
           </p>
         </div>
 
@@ -270,17 +273,17 @@ export default function EntityReviewsSection({
           className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 hover:opacity-95 text-zinc-950 text-xs font-black transition shadow-md active:scale-95"
         >
           <PenTool size={13} />
-          <span>{type === "artist" ? "Rate & Review Artist" : "Rate & Write Review"}</span>
+          <span>Rate &amp; review {formats[type]?.label.toLowerCase() || type}</span>
         </Link>
       </div>
 
       {/* Public Ratings Overview (Always Public) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* GrooveEstrella Community Score */}
-        <div className="p-5 rounded-2xl bg-[var(--theme-card)]/70 border border-amber-400/25 space-y-2 shadow-sm">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {/* Community score */}
+        <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-400/15 to-[var(--theme-surface)] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
             <Star size={14} fill="currentColor" />
-            <span>GrooveEstrella Community Score</span>
+            <span>Community score</span>
           </div>
 
           {displayTotalRatings > 0 && avgRatingDisplay ? (
@@ -302,13 +305,13 @@ export default function EntityReviewsSection({
             </div>
           ) : (
             <p className="text-xs text-[var(--theme-muted)]">
-              No community ratings yet. Be the first to rate this {type}.
+              No community ratings yet. Be the first to rate this {type === "track" ? "song" : type}.
             </p>
           )}
         </div>
 
         {/* MusicBrainz Open Registry Rating */}
-        <div className="p-5 rounded-2xl bg-[var(--theme-card)]/50 border border-[var(--theme-border)]/70 space-y-2 shadow-sm">
+        <div className="p-5 rounded-3xl bg-[var(--theme-surface)] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-purple-400 text-xs font-bold uppercase tracking-wider">
             <Award size={14} />
             <span>MusicBrainz Open Registry</span>
@@ -437,8 +440,8 @@ export default function EntityReviewsSection({
             </p>
             <p className="text-xs text-[var(--theme-muted)] max-w-md mx-auto leading-relaxed">
               {filterMode === "reviews"
-                ? "Be the first to share your written review and thoughts for this " + type + "."
-                : "Rate this " + type + " to add your score to the public community rating."}
+                ? "Be the first to share your written review and thoughts for this " + (type === "track" ? "song" : type) + "."
+                : "Rate this " + (type === "track" ? "song" : type) + " to add your score to the public community rating."}
             </p>
             <Link
               href={editorHref}
@@ -470,7 +473,7 @@ export default function EntityReviewsSection({
               return (
                 <article
                   key={rev.id || `${rev.userId}-${rev.createdAt}`}
-                  className="p-4 sm:p-5 rounded-3xl bg-[var(--theme-card)]/75 border border-[var(--theme-border)]/80 hover:border-amber-400/35 transition-all space-y-3 shadow-sm"
+                  className="py-5 border-t border-[var(--theme-border)] transition-all space-y-3 shadow-sm"
                 >
                   {/* Top Row: User Avatar + Name (with Tap Link to Profile) & Rating + Date */}
                   <div className="flex items-center justify-between gap-3 flex-wrap">

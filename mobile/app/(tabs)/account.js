@@ -18,6 +18,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { COLORS, AVAILABLE_GENRES, FONTS } from '../../src/constants/theme';
 import { useTheme } from '../../src/context/ThemeContext';
 import { StorageService, generateRandomName } from '../../src/services/storage';
+import Journal from '../../src/components/Journal';
 import GlassCard from '../../src/components/GlassCard';
 import LiquidPill from '../../src/components/LiquidPill';
 import { useFocusEffect } from 'expo-router';
@@ -25,7 +26,7 @@ import { PersonalCover, ListeningProfile, useSpotlight } from '../../src/compone
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: 'pulse' },
-  { id: 'reviews', label: 'Reviews', icon: 'chatbubbles' },
+  { id: 'reviews', label: 'Journal', icon: 'chatbubbles' },
   { id: 'taste', label: 'Music Taste', icon: 'sparkles' },
 ];
 
@@ -318,31 +319,7 @@ export default function AccountScreen() {
             <ListeningProfile name={userName} genres={favoriteGenres} spotlight={spotlight}
               collections={{ Songs: savedSongs, Albums: savedAlbums, Artists: savedArtists, Playlists: savedPlaylists }} />
           )}
-          {activeTab === 'reviews' && (
-            <View>
-              {userReviews.length === 0 ? (
-                <View style={styles.emptyTab}>
-                  <Ionicons name="chatbubbles-outline" size={40} color={colors.textSecondary} style={{ opacity: 0.4 }} />
-                  <Text style={[styles.emptyTabText, { color: colors.text }]}>No reviews published</Text>
-                  <Text style={[styles.emptyTabSub, { color: colors.textSecondary }]}>Leave track impressions and ratings to build your music review history</Text>
-                </View>
-              ) : (
-                userReviews.map((rev) => (
-                  <GlassCard key={rev.id} style={styles.reviewCard}>
-                    <View style={styles.reviewHeader}>
-                      <Text style={[styles.reviewTitle, { color: colors.text }]}>{rev.trackTitle || 'Track Review'}</Text>
-                      <View style={styles.ratingBadge}>
-                        <Ionicons name="star" size={12} color="#FBBF24" />
-                        <Text style={styles.ratingText}>{rev.rating || 5}/5</Text>
-                      </View>
-                    </View>
-                    <Text style={[styles.reviewComment, { color: colors.textSecondary }]}>{rev.comment}</Text>
-                    <Text style={[styles.reviewDate, { color: colors.textSecondary }]}>{new Date(rev.createdAt).toLocaleDateString()}</Text>
-                  </GlassCard>
-                ))
-              )}
-            </View>
-          )}
+          {activeTab === 'reviews' && <Journal entries={userReviews} />}
 
           {activeTab === 'taste' && (
             <View style={styles.tasteContainer}>
@@ -533,68 +510,6 @@ const styles = StyleSheet.create({
   },
   tabContentArea: {
     marginTop: 4,
-  },
-  emptyTab: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 20,
-  },
-  emptyTabText: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '700',
-    fontFamily: FONTS.displaySemiBold,
-    marginTop: 12,
-  },
-  emptyTabSub: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    fontFamily: FONTS.body,
-    marginTop: 4,
-    textAlign: 'center',
-  },
-  reviewCard: {
-    padding: 14,
-    borderRadius: 16,
-    marginBottom: 10,
-  },
-  reviewHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  reviewTitle: {
-    fontSize: 14,
-    fontFamily: FONTS.displaySemiBold,
-    color: COLORS.text,
-  },
-  ratingBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(251, 191, 36, 0.15)',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 8,
-  },
-  ratingText: {
-    color: '#FBBF24',
-    fontSize: 11,
-    fontFamily: FONTS.displayBold,
-  },
-  reviewComment: {
-    color: COLORS.textSecondary,
-    fontSize: 13,
-    fontFamily: FONTS.body,
-    lineHeight: 18,
-    marginBottom: 6,
-  },
-  reviewDate: {
-    color: 'rgba(137, 146, 165, 0.5)',
-    fontSize: 10,
-    fontFamily: FONTS.body,
   },
   tasteContainer: {
     paddingVertical: 8,

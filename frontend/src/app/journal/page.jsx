@@ -4,26 +4,9 @@
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  BookOpen,
-  Star,
-  Calendar,
-  Sparkles,
-  Edit3,
-  Trash2,
-  Disc,
-  ArrowRight,
-  Plus,
-  Smile,
-  Lock,
-  Globe,
-  SlidersHorizontal,
-  Search,
-  Filter,
-  PenTool,
-  Headphones,
-} from "lucide-react";
-import JournalCard from "@/Components/JournalCard";
+import { Search, Plus, Mic2, Disc3, Music2 } from "lucide-react";
+import LibraryCoverImage from "@/Components/LibraryCoverImage";
+import { cloudScore, formatOf, formats, journalView, mergeJournal, scoreOf } from "@/lib/journalView";
 import MusicDiaryEntries from "@/Components/MusicDiaryEntries";
 import { toast } from "@/lib/toast";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
@@ -95,12 +78,7 @@ export default function MusicJournalPage() {
             title: j.music_entities?.title || "Untitled",
             subtitle: j.music_entities?.artist_credit || "",
             image: j.music_entities?.cover_art_url || "",
-            rating:
-              j.user_ratings?.rating_type === "stars"
-                ? j.user_ratings.score
-                : Math.round((j.user_ratings?.score || 0) / 10),
-            numericalScore: j.user_ratings?.score || 0,
-            ratingSystem: j.user_ratings?.rating_type || "stars",
+            ...cloudScore(j.user_ratings),
             date: j.listened_date,
             review: j.entry_text || "",
             mood: j.mood || "",
@@ -108,21 +86,7 @@ export default function MusicJournalPage() {
             createdAt: new Date(j.created_at).getTime(),
           }));
 
-          // Deduplicate cloud entries by entity targetId (pruning any legacy duplicates from view)
-          const seenTargets = new Set();
-          const deduplicatedCloud = [];
-          for (const item of formatted) {
-            const key = `${item.targetType}_${item.targetId}`;
-            if (!seenTargets.has(key)) {
-              seenTargets.add(key);
-              deduplicatedCloud.push(item);
-            }
-          }
-
-          // Merge local and cloud without duplicates
-          const cloudIds = new Set(deduplicatedCloud.map((c) => c.targetId));
-          const uncommittedLocal = localLogs.filter((l) => !cloudIds.has(l.targetId));
-          setEntries([...deduplicatedCloud, ...uncommittedLocal]);
+          setEntries(mergeJournal(formatted, localLogs));
           setLoading(false);
           return;
         }
@@ -150,19 +114,21 @@ export default function MusicJournalPage() {
   const handleDeleteEntry = async (id) => {
     if (!confirm("Are you sure you want to remove this journal entry?")) return;
 
-    // 1. Remove from local storage
-    const updated = entries.filter((e) => e.id !== id);
-    setEntries(updated);
-    localStorage.setItem("groove_journal_logs", JSON.stringify(updated));
-
-    // 2. Remove from Supabase if authenticated
-    if (user && isSupabaseConfigured()) {
-      try {
-        const supabase = createClient();
-        await supabase.from("journals").delete().eq("id", id).eq("user_id", user.id);
-      } catch (_) {}
+    const entry = entries.find(row => row.id === id);
+    if (!entry) return;
+    try {
+      if (user && isSupabaseConfigured() && /^[a-f0-9-]{36}$/i.test(id)) {
+        const { error } = await createClient().from("journals").delete().eq("id", id).eq("user_id", user.id);
+        if (error) throw error;
+      }
+      const local = JSON.parse(localStorage.getItem("groove_journal_logs") || "[]");
+      localStorage.setItem("groove_journal_logs", JSON.stringify(local.filter(row =>
+        row.id !== id && !(entry.targetId && row.targetId === entry.targetId && formatOf(row) === formatOf(entry)))));
+      setEntries(current => current.filter(row => row.id !== id));
+    } catch {
+      toast.error("Couldn’t remove this entry. Please try again.");
+      return;
     }
-
     toast.success("Journal entry removed.");
   };
 
@@ -175,253 +141,83 @@ export default function MusicJournalPage() {
     return Array.from(set);
   }, [entries]);
 
-  // Key metrics
-  const stats = useMemo(() => {
-    const total = entries.length;
-    const reviewed = entries.filter((e) => e.review && e.review.trim().length > 0).length;
-    const rated = entries.filter((e) => e.rating > 0);
-    const avgScore =
-      rated.length > 0
-        ? (rated.reduce((acc, curr) => acc + curr.rating, 0) / rated.length).toFixed(1)
-        : null;
-    return { total, reviewed, avgScore };
-  }, [entries]);
+  const filteredEntries = useMemo(() => journalView(entries, {
+    query: searchQuery, type: selectedType, mode: filterMode, mood: selectedMood, sort: sortBy,
+  }), [entries, searchQuery, selectedType, filterMode, selectedMood, sortBy]);
 
-  // Filtered and sorted entries
-  const filteredEntries = useMemo(() => {
-    let result = [...entries];
-
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      result = result.filter(
-        (e) =>
-          e.title?.toLowerCase().includes(q) ||
-          e.subtitle?.toLowerCase().includes(q) ||
-          e.review?.toLowerCase().includes(q) ||
-          (e.tags && e.tags.some((t) => t.toLowerCase().includes(q)))
-      );
-    }
-
-    if (selectedType !== "all") {
-      result = result.filter((e) => (e.targetType || "album") === selectedType);
-    }
-
-    if (filterMode === "reviewed") {
-      result = result.filter((e) => e.review && e.review.trim().length > 0);
-    } else if (filterMode === "logs") {
-      result = result.filter((e) => !e.review || e.review.trim().length === 0);
-    }
-
-    if (selectedMood !== "all") {
-      result = result.filter((e) => e.mood === selectedMood);
-    }
-
-    if (sortBy === "highest") {
-      result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
-    } else if (sortBy === "oldest") {
-      result.sort((a, b) => new Date(a.date || a.createdAt) - new Date(b.date || b.createdAt));
-    } else {
-      // Newest
-      result.sort((a, b) => new Date(b.date || b.createdAt) - new Date(a.date || a.createdAt));
-    }
-
-    return result;
-  }, [entries, searchQuery, selectedType, filterMode, selectedMood, sortBy]);
+  const rated = entries.map(scoreOf).filter(Boolean);
+  const average = rated.length ? (rated.reduce((a,b) => a+b, 0) / rated.length).toFixed(1) : null;
+  const reviewed = entries.filter(entry => entry.review?.trim()).length;
+  const filtered = searchQuery || selectedType !== "all" || filterMode !== "all" || selectedMood !== "all";
+  const reset = () => {
+    setSearchQuery(""); setSelectedType("all"); setFilterMode("all"); setSelectedMood("all");
+  };
 
   return (
-    <div className="min-h-screen text-[var(--theme-fg)] py-10 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto space-y-10">
-      {/* Header Banner with Rich Editorial Whitespace */}
-      <div className="relative rounded-3xl bg-[var(--theme-card)]/90 backdrop-blur-2xl border border-[var(--theme-border)] p-8 sm:p-10 shadow-2xl overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2 flex-wrap">
-              <Link
-                href="/library"
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-muted)] hover:text-[var(--theme-fg)] text-xs font-bold uppercase tracking-widest transition"
-              >
-                <span>Library</span>
-              </Link>
-              <span className="text-[var(--theme-muted)]/50 text-xs">/</span>
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 text-xs font-bold uppercase tracking-widest">
-                <BookOpen size={13} />
-                <span>Music Journal</span>
-              </div>
-            </div>
-            <h1 className="text-3xl sm:text-5xl font-black tracking-tight font-display text-[var(--theme-fg)]">
-              Your Music Journal
-            </h1>
-            <p className="text-sm sm:text-base text-[var(--theme-muted)] leading-relaxed pt-1">
-              Every listen has a story. Log your thoughts, record your scores, capture your listening mood, and build a lasting music archive.
-            </p>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <Link
-              href="/journal/new?returnTo=/journal"
-              className="px-6 py-3 rounded-full bg-gradient-to-r from-amber-400 to-amber-300 text-zinc-950 font-black text-sm hover:scale-105 active:scale-95 transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Plus size={16} />
-              <span>Log a Listen</span>
-            </Link>
-          </div>
+    <div className="min-h-screen text-[var(--theme-fg)] pt-7 px-4 sm:px-8 pb-36 max-w-4xl mx-auto space-y-7">
+      <header>
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <h1 className="text-4xl sm:text-5xl font-black tracking-tight">Journal</h1>
+          <Link href={buildJournalEditorHref({type: selectedType === 'all' ? 'album' : selectedType, returnTo:'/journal'})}
+            className="flex items-center gap-1 px-4 py-3 text-sm rounded-full font-bold bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)] transition active:scale-95">
+            <Plus size={17}/>Log a listen
+          </Link>
         </div>
-
-        {/* Live Metric Ribbon */}
-        <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-8 pt-6 border-t border-[var(--theme-border)]/70">
-          <div>
-            <div className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider">
-              Total Listens
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-[var(--theme-fg)] mt-1">
-              {stats.total}
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider">
-              Written Reviews
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-amber-300 mt-1">
-              {stats.reviewed}
-            </div>
-          </div>
-
-          <div>
-            <div className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider">
-              Average Rating
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-amber-300 mt-1">
-              {stats.avgScore ? `${stats.avgScore}★` : "—"}
-            </div>
-          </div>
-        </div>
+        <p className="mt-2 text-sm text-[var(--theme-muted)]">{entries.length} logged · {reviewed} reviews{average && ` · ${average}/10 average`}</p>
+      </header>
+      <div role="group" aria-label="Music type" className="grid grid-cols-3 gap-2 sm:gap-4">
+        {Object.entries(formats).map(([type, { label, color }]) => {
+          const group = entries.filter(entry => formatOf(entry) === type);
+          const cover = group.find(entry => entry.image);
+          const Icon = { artist: Mic2, album: Disc3, track: Music2 }[type];
+          return <button key={type} onClick={() => setSelectedType(selectedType === type ? "all" : type)}
+            aria-pressed={selectedType === type} style={{ background: `linear-gradient(135deg,${color}42,${color}12)`, outlineColor: color }}
+            className="relative overflow-hidden rounded-2xl p-3 sm:p-5 text-left cursor-pointer transition active:scale-95 aria-pressed:outline-2">
+            <Icon size={20}/>
+            {cover && <div className="absolute top-1 -right-3 size-14 sm:size-24 sm:right-4 sm:top-4 rotate-12 shadow-lg">
+              <LibraryCoverImage src={cover.image} alt="" isCircle={type === "artist"}/>
+            </div>}
+            <strong className="block relative mt-7 sm:mt-5 text-2xl sm:text-3xl">{group.length}</strong>
+            <span className="relative text-sm font-semibold">{label}s</span>
+          </button>;
+        })}
       </div>
-
-      {/* Control Bar: Search + Filter Pills + Sorting */}
       <div className="space-y-4">
-        {/* Search Input */}
-        <div className="relative rounded-2xl bg-[var(--theme-card)]/80 border border-[var(--theme-border)] shadow-md overflow-hidden focus-within:border-amber-400/50 transition-colors">
-          <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-[var(--theme-muted)]" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search journal entries by album, track, artist, mood, or review text..."
-            className="w-full pl-11 pr-4 py-3 bg-transparent text-sm text-[var(--theme-fg)] placeholder:text-[var(--theme-muted)]/60 focus:outline-none"
-          />
+        <label className="flex items-center gap-3 bg-[var(--theme-surface)] px-4 py-3 rounded-full">
+          <Search size={18} className="text-[var(--theme-muted)]"/>
+          <input type="search" aria-label="Search journal" value={searchQuery} onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search music, reviews or moods" className="w-full min-w-0 outline-none bg-transparent"/>
+        </label>
+        <div className="flex gap-1 sm:gap-2 flex-wrap" role="group" aria-label="Entry type">
+          {[["all","All"],["reviewed","Reviews"],["rated","Ratings"],["logs","No review"]].map(([value, label]) =>
+            <button key={value} onClick={() => setFilterMode(value)} aria-pressed={filterMode === value}
+              className="py-2.5 px-3 text-xs sm:text-sm font-bold rounded-full cursor-pointer aria-pressed:bg-[var(--theme-accent-bg)] aria-pressed:text-[var(--theme-accent-fg)]">{label}</button>)}
         </div>
-
-        {/* Filter Pills */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          {/* Format & Mode Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto py-1 scrollbar-none flex-wrap">
-            {/* Review Mode Toggles */}
-            <div className="flex items-center gap-1 bg-[var(--theme-card)]/80 p-1 rounded-2xl border border-[var(--theme-border)]">
-              <button
-                onClick={() => setFilterMode("all")}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  filterMode === "all"
-                    ? "bg-amber-400 text-zinc-950 shadow-xs"
-                    : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
-                }`}
-              >
-                All Logs ({entries.length})
-              </button>
-              <button
-                onClick={() => setFilterMode("reviewed")}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
-                  filterMode === "reviewed"
-                    ? "bg-amber-400 text-zinc-950 shadow-xs"
-                    : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
-                }`}
-              >
-                <PenTool size={11} />
-                <span>Reviews ({stats.reviewed})</span>
-              </button>
-              <button
-                onClick={() => setFilterMode("logs")}
-                className={`px-3 py-1 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1 ${
-                  filterMode === "logs"
-                    ? "bg-amber-400 text-zinc-950 shadow-xs"
-                    : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
-                }`}
-              >
-                <Headphones size={11} />
-                <span>Just Logged</span>
-              </button>
-            </div>
-
-            {/* Entity Types */}
-            {["all", "album", "track", "artist"].map((type) => (
-              <button
-                key={type}
-                onClick={() => setSelectedType(type)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold uppercase tracking-wider transition cursor-pointer shrink-0 ${
-                  selectedType === type
-                    ? "bg-[var(--theme-surface)] text-amber-300 border border-amber-400/40 shadow-xs"
-                    : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)] hover:bg-[var(--theme-card)] border border-transparent"
-                }`}
-              >
-                {type === "all" ? "All Formats" : `${type}s`}
-              </button>
-            ))}
-          </div>
-
-          {/* Sort dropdown */}
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="text-xs font-medium text-[var(--theme-muted)]">Sort:</span>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="bg-[var(--theme-card)] border border-[var(--theme-border)] rounded-xl px-3 py-1.5 text-xs font-semibold text-[var(--theme-fg)] cursor-pointer focus:outline-none focus:border-amber-400/50"
-            >
-              <option value="newest">Newest Listened</option>
-              <option value="highest">Highest Score</option>
-              <option value="oldest">Oldest Listened</option>
-            </select>
-          </div>
+        <div className="flex items-center gap-2 text-xs flex-wrap">
+          <select aria-label="Filter mood" value={selectedMood} onChange={e => setSelectedMood(e.target.value)} className="max-w-36 p-2 rounded-xl bg-[var(--theme-surface)]">
+            <option value="all">All moods</option>
+            {availableMoods.map(mood => <option key={mood}>{mood}</option>)}
+          </select>
+          <select aria-label="Sort journal" value={sortBy} onChange={e => setSortBy(e.target.value)} className="p-2 rounded-xl bg-[var(--theme-surface)]">
+            <option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest rated</option>
+          </select>
+          {filtered && <button onClick={reset} className="text-[var(--theme-accent)] font-bold cursor-pointer ml-auto py-2">Clear filters</button>}
         </div>
       </div>
-
-      {/* Journal Entries List - Letterboxd Diary View */}
-      {loading ? (
-        <div className="py-24 text-center text-sm font-medium text-[var(--theme-muted)] animate-pulse">
-          Loading your journal archive...
-        </div>
-      ) : filteredEntries.length === 0 ? (
-        <div className="text-center py-20 px-6 rounded-3xl bg-[var(--theme-card)]/50 border border-[var(--theme-border)] max-w-lg mx-auto space-y-4 shadow-xl">
-          <div className="w-16 h-16 rounded-full bg-amber-400/10 border border-amber-400/25 flex items-center justify-center text-amber-300 mx-auto shadow-inner">
-            <BookOpen size={28} />
-          </div>
-          <h3 className="text-xl font-bold text-[var(--theme-fg)]">
-            {searchQuery || selectedType !== "all" || filterMode !== "all"
-              ? "No matching entries found"
-              : "Your Music Journal is Empty"}
-          </h3>
-          <p className="text-sm text-[var(--theme-muted)] leading-relaxed">
-            {searchQuery || selectedType !== "all" || filterMode !== "all"
-              ? "Try adjusting your search query, format filter, or review toggle."
-              : "Whenever you listen to an album or track, tap Rate to capture your thoughts, assign a score, and build your musical story."}
-          </p>
-          {!searchQuery && (
-            <Link
-              href="/journal/new?returnTo=/journal"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-amber-400 text-zinc-950 font-extrabold text-sm hover:scale-105 active:scale-95 transition cursor-pointer shadow-md"
-            >
-              <Sparkles size={16} />
-              <span>Write First Journal Entry</span>
-            </Link>
-          )}
+      {loading ? <p role="status">Loading journal…</p> : filteredEntries.length === 0 ? (
+        <div className="text-center py-14 text-[var(--theme-muted)]">
+          {filtered ? "No entries match these filters." : "Log an artist, album or song to start your journal."}
         </div>
       ) : (
-        <MusicDiaryEntries
+        <MusicDiaryEntries sort={sortBy}
           entries={filteredEntries}
           isOwner={true}
           onEdit={(e) => {
             router.push(
               buildJournalEditorHref({
                 mbid: e.targetId,
-                type: e.targetType || "album",
+                type: formatOf(e),
+                year: e.year,
                 title: e.title,
                 subtitle: e.subtitle,
                 image: e.image,

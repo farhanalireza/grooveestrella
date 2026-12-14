@@ -1,28 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Mic2, SlidersHorizontal, Sparkles } from "lucide-react";
-import { loadLyrics, moods } from "@/lib/songDetails";
+import { useState } from "react";
+import { SlidersHorizontal, Sparkles } from "lucide-react";
+import { moods } from "@/lib/songDetails";
 import useLocalText from "@/hooks/useLocalText";
 import { toast } from "@/lib/toast";
-
-function Lyrics({ song: { title, artist, album, duration } }) {
-  const [text, setText] = useState("Finding lyrics…");
-  useEffect(() => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
-    let active = true;
-    loadLyrics({ title, artist, album, duration }, controller.signal)
-      .then(value => { if (active) setText(value); })
-      .catch(() => { if (active) setText("Couldn’t reach LRCLIB. Reopen Lyrics to try again."); })
-      .finally(() => clearTimeout(timeout));
-    return () => { active = false; controller.abort(); clearTimeout(timeout); };
-  }, [title, artist, album, duration]);
-  return <div className="py-6 max-w-xl mx-auto">
-    <p className="whitespace-pre-line text-2xl sm:text-3xl font-bold leading-relaxed" aria-live="polite">{text}</p>
-    <a className="inline-block text-sm mt-6 underline" href="https://lrclib.net" target="_blank" rel="noreferrer">Lyrics via LRCLIB</a>
-  </div>;
-}
 
 export default function SongNotes({ id, song, credits, onCard }) {
   const [panel, setPanel] = useState("");
@@ -34,14 +16,13 @@ export default function SongNotes({ id, song, credits, onCard }) {
   }
   return <section className="relative z-10 max-w-2xl mx-auto text-center mb-8">
     <div className="flex gap-2 justify-center flex-wrap">
-      {[["Lyrics", Mic2], ["Credits", SlidersHorizontal], ["Share card", Sparkles]].map(([label, Icon]) =>
+      {[["Credits", SlidersHorizontal], ["Share card", Sparkles]].map(([label, Icon]) =>
         <button key={label} aria-expanded={label === "Share card" ? undefined : panel === label}
           onClick={() => label === "Share card" ? onCard() : setPanel(panel === label ? "" : label)}
           className="flex items-center gap-1.5 bg-[var(--theme-surface)] aria-expanded:bg-[var(--theme-accent-bg)] aria-expanded:text-[var(--theme-accent-fg)] rounded-full px-3 py-3 text-xs font-bold cursor-pointer transition active:scale-95">
           <Icon size={15}/>{label}
         </button>)}
     </div>
-    {panel === "Lyrics" && <Lyrics song={song}/>}
     {panel === "Credits" && <dl className="py-4 text-left divide-y divide-[var(--theme-border)]">
       {[{role:"Artist", names:song.artist}, ...credits].map(({role,names}) =>
         <div key={role} className="flex justify-between gap-4 py-3">

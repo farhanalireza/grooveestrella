@@ -431,7 +431,22 @@ export const setPreferredPlatform = async (platform) => {
   }
 };
 
-export const getUserReviews = async () => getJson(STORAGE_KEYS.USER_REVIEWS, []);
+export async function getUserReviews() {
+  const [current, legacy] = await Promise.all([
+    getJson(STORAGE_KEYS.USER_REVIEWS, []),
+    getJson('groove_reviews_', []),
+  ]);
+  // The old form wrote under a blank entity ID. Keep those notes unassigned.
+  const unknown = legacy.filter(row => String(row.id).startsWith('usr-')).map(row => ({
+    ...row, createdAt: Number(row.id.slice(4)), rating: row.score, comment: row.text,
+  }));
+  return [...current, ...unknown].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export async function addUserReview(entry) {
+  const current = await getJson(STORAGE_KEYS.USER_REVIEWS, []);
+  return setJson(STORAGE_KEYS.USER_REVIEWS, [entry, ...current]);
+}
 
 export const getCounts = async () => {
   const [songs, albums, artists, playlists, custom] = await Promise.all([
@@ -468,6 +483,7 @@ export const clearAllLibrary = async () => {
     AsyncStorage.removeItem(STORAGE_KEYS.SAVED_PLAYLISTS),
     AsyncStorage.removeItem(STORAGE_KEYS.CUSTOM_PLAYLISTS),
     AsyncStorage.removeItem(STORAGE_KEYS.USER_REVIEWS),
+    AsyncStorage.removeItem('groove_reviews_'),
   ]);
   return true;
 };
@@ -518,6 +534,7 @@ export const StorageService = {
   getTheme,
   setTheme,
   getUserReviews,
+  addUserReview,
   getCounts,
   clearLibraryType,
   clearAllLibrary,

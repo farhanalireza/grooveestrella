@@ -527,6 +527,7 @@ export default function ArtistDetailScreen() {
 
         {/* Music Lore & Reviews Section */}
         <MusicLoreAndReviews
+          tags={artist?.genres || []}
           entityType="artist"
           entityId={String(artist?.id || id)}
           entityTitle={artistName}

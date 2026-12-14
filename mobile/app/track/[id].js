@@ -370,6 +370,7 @@ export default function TrackDetailScreen() {
 
         {/* Music Lore & Reviews Section */}
         <MusicLoreAndReviews
+          tags={track?.genres || []}
           entityType="track"
           entityId={String(track?.id || id)}
           entityTitle={trackTitle}

@@ -1,6 +1,7 @@
 // src/Components/RatingAndJournalModal.jsx
 "use client";
 
+import JournalTag from "./JournalTag";
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -107,8 +108,8 @@ export default function RatingAndJournalModal({
         currentScore = typeof parsed === "number" ? parsed : (parsed?.score || 0);
         if (parsed?.system) setRatingSystem(parsed.system);
         if (parsed?.system === "score") {
-          setScoreRating(parsed.score);
-          setStarRating(Math.round(parsed.score / 10));
+          setScoreRating(parsed.numericalScore ?? parsed.score);
+          setStarRating(Math.round((parsed.numericalScore ?? parsed.score) / 10));
         } else {
           setStarRating(currentScore);
           setScoreRating(currentScore ? currentScore * 10 : 80);
@@ -137,7 +138,8 @@ export default function RatingAndJournalModal({
           }
           if (match.rating && !currentScore) {
             setStarRating(match.rating);
-            setScoreRating(match.rating * 10);
+            setScoreRating(match.numericalScore || match.rating * 10);
+            setRatingSystem(match.ratingSystem || "stars");
           }
         } else {
           setExistingJournalEntry(null);
@@ -252,7 +254,7 @@ export default function RatingAndJournalModal({
         localStorage.setItem(
           ratingStorageKey,
           JSON.stringify({
-            score: starRating,
+            score: activeScore,
             numericalScore: scoreRating,
             system: ratingSystem,
             updatedAt: Date.now(),
@@ -264,7 +266,7 @@ export default function RatingAndJournalModal({
 
       window.dispatchEvent(
         new CustomEvent("groove-rating-changed", {
-          detail: { id, type, score: starRating, numericalScore: scoreRating, system: ratingSystem },
+          detail: { id, type, score: activeScore, numericalScore: scoreRating, system: ratingSystem },
         })
       );
 
@@ -515,16 +517,13 @@ export default function RatingAndJournalModal({
                 {title}
               </h3>
               <p className="text-[11px] text-[var(--theme-muted)] truncate">
-                {subtitle || (type === "artist" ? "Artist" : type === "track" ? "Track" : "Album")}
+                {subtitle || (type === "artist" ? "Artist" : type === "track" ? "Song" : "Album")}
                 {effectiveYear ? ` · ${effectiveYear}` : ""}
               </p>
             </div>
           </div>
 
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/10 border border-amber-400/25 text-amber-300 text-[10px] sm:text-[11px] font-black uppercase tracking-wider shrink-0 select-none">
-            <BookOpen size={12} />
-            <span>Log a Listen</span>
-          </div>
+          <JournalTag type={type}/>
         </div>
 
         {/* 2. MAIN SCROLLABLE CONTENT (In Exact Priority Order) */}

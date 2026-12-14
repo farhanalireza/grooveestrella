@@ -1,6 +1,7 @@
 // src/app/journal/new/JournalEditorClient.jsx
 "use client";
 
+import JournalTag from "@/Components/JournalTag";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -142,7 +143,10 @@ export default function JournalEditorClient() {
           image: t.image || "",
           year: null,
         }));
-        setSavedQuickPicks([...albums, ...tracks].filter((x) => isUuid(x.mbid)).slice(0, 6));
+        const artists = JSON.parse(localStorage.getItem("savedArtists") || "[]").slice(0, 4).map(a => ({
+          mbid: a.id, type: "artist", title: a.title || a.name, image: a.image || "", subtitle: "",
+        }));
+        setSavedQuickPicks([...artists, ...albums, ...tracks].filter(x => isUuid(x.mbid)));
       } catch (_) {}
     }, 0);
     return () => clearTimeout(timer);
@@ -211,8 +215,8 @@ export default function JournalEditorClient() {
           const sc = typeof parsed === "number" ? parsed : parsed?.score || 0;
           if (parsed?.system === "score") {
             setRatingSystem("score");
-            setScoreRating(sc);
-            setStarRating(Math.round(sc / 10));
+            setScoreRating(parsed.numericalScore ?? sc);
+            setStarRating(Math.round((parsed.numericalScore ?? sc) / 10));
           } else if (sc > 0) {
             setRatingSystem("stars");
             setStarRating(sc);
@@ -239,7 +243,8 @@ export default function JournalEditorClient() {
               setListenedDate(String(match.date || match.listened_date).split("T")[0]);
             }
             if (match.rating > 0) {
-              setStarRating(match.rating);
+              setRatingSystem(match.ratingSystem || "stars");
+              setStarRating(Math.round(match.rating));
               setScoreRating(match.numericalScore || match.rating * 10);
             }
           } else if (!paramEntryId) {
@@ -747,8 +752,7 @@ export default function JournalEditorClient() {
 
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[var(--theme-accent)]">
-                    <TypeIcon size={11} />
-                    <span>{selectedEntity.type}</span>
+                    <JournalTag type={selectedEntity.type} />
                     {selectedEntity.year ? ` · ${selectedEntity.year}` : ""}
                   </span>
                   <h1 className="text-lg sm:text-xl font-black text-[var(--theme-fg)] font-display truncate">
@@ -776,7 +780,7 @@ export default function JournalEditorClient() {
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-base sm:text-lg font-black text-[var(--theme-fg)] font-display">
-                    Select Album, Track, or Artist
+                    Choose an artist, album or song
                   </h2>
                   <p className="text-xs text-[var(--theme-muted)]">
                     Search the MusicBrainz catalog to link your listening entry.
@@ -798,7 +802,7 @@ export default function JournalEditorClient() {
               <div className="flex items-center gap-1.5">
                 {[
                   { id: "album", label: "Albums", icon: Disc },
-                  { id: "track", label: "Tracks", icon: Music },
+                  { id: "track", label: "Songs", icon: Music },
                   { id: "artist", label: "Artists", icon: User },
                 ].map((t) => {
                   const Icon = t.icon;
@@ -841,7 +845,7 @@ export default function JournalEditorClient() {
                       setSearchingEntities(false);
                     }
                   }}
-                  placeholder={`Search for an ${entitySearchType}...`}
+                  placeholder={`Search ${entitySearchType === "track" ? "song" : entitySearchType}s…`}
                   autoFocus={!selectedEntity}
                   className="w-full pl-10 pr-4 py-3 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] text-sm text-[var(--theme-fg)] placeholder:text-[var(--theme-muted)]/60 focus:outline-none focus:border-[var(--theme-accent)] transition"
                 />
@@ -924,7 +928,7 @@ export default function JournalEditorClient() {
                             {pick.title}
                           </div>
                           <div className="text-[11px] text-[var(--theme-muted)] truncate">
-                            {pick.subtitle || pick.type}
+                            <JournalTag type={pick.type} /> {pick.subtitle}
                           </div>
                         </div>
                       </button>
@@ -1153,7 +1157,9 @@ export default function JournalEditorClient() {
               value={reviewText}
               onChange={(e) => setReviewText(e.target.value)}
               rows={6}
-              placeholder="What stood out? Favorite tracks, production, lyrics, or how it made you feel..."
+              placeholder={selectedType === "artist" ? "What draws you to this artist? How has their sound changed?" :
+                selectedType === "track" ? "Which moment in this song stayed with you?" :
+                "How does the album flow? Which songs stood out?"}
               className="w-full rounded-2xl bg-[var(--theme-surface)]/80 border border-[var(--theme-border)] p-4 text-sm sm:text-base leading-relaxed text-[var(--theme-fg)] placeholder:text-[var(--theme-muted)]/50 focus:outline-none focus:border-amber-400/60 transition resize-y min-h-[140px]"
             />
           </div>

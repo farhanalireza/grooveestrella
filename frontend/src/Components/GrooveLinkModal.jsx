@@ -18,13 +18,13 @@ import {
   Disc, 
   Users, 
   Globe, 
-  Maximize2,
   CheckCircle2
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { shareLink, getShareData } from "@/lib/shareHelper";
 import { generatePlatformLinks } from "@/lib/musicProviders";
-import GrooveCardComposer from "./GrooveCardComposer";
+import dynamic from 'next/dynamic';
+const GrooveCardComposer = dynamic(() => import('./GrooveCardComposer'), { ssr: false });
 
 // Inline platform SVG icons
 const PlatformIcons = {
@@ -129,37 +129,33 @@ const platformMeta = {
   }
 };
 
+const resolved = new Map();
+
 export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCard }) {
-  const sheet = useSheetDrag(() => onClose());
-  const [mounted, setMounted] = useState(false);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <AnimatePresence>
+      {isOpen && item && <OpenDrawer key={JSON.stringify([item.type, item.id || item.trackId || item.mbid, item.title || item.name])}
+        item={item} onClose={onClose} onOpenGrooveCard={onOpenGrooveCard} />}
+    </AnimatePresence>, document.body
+  );
+}
+
+// Keep closed drawers out of the render path, including their listeners and link generation.
+function OpenDrawer({ item, onClose, onOpenGrooveCard }) {
+  const sheet = useSheetDrag(onClose);
   const [copied, setCopied] = useState(false);
-  const [preferredPlatform, setPreferredPlatform] = useState(null);
-  const [showQR, setShowQR] = useState(false);
+  const [preferredPlatform, setPreferredPlatform] = useState(() => {
+    try { return localStorage.getItem("preferred_music_platform"); } catch { return null; }
+  });
   const [qrFullScreen, setQrFullScreen] = useState(false);
   const [showGrooveCard, setShowGrooveCard] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== "undefined") {
-      const pref = localStorage.getItem("preferred_music_platform");
-      setPreferredPlatform(pref);
-    }
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
   }, []);
-
-  // Prevent background scroll when modal is open
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-      setShowQR(false);
-      setQrFullScreen(false);
-      setShowGrooveCard(false);
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [isOpen]);
 
   const handleCloseQrFullScreen = useCallback(() => {
     setQrFullScreen(false);
@@ -187,14 +183,14 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
       if (e.key === "Escape") {
         if (qrFullScreen) {
           handleCloseQrFullScreen();
-        } else if (isOpen) {
+        } else {
           onClose?.();
         }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, qrFullScreen, onClose, handleCloseQrFullScreen]);
+  }, [qrFullScreen, onClose, handleCloseQrFullScreen]);
 
   const safeItem = item || {};
   const itemType = safeItem.type || "track";
@@ -215,7 +211,7 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
     return "Unknown Artist";
   }, [item, itemType, title]);
 
-  const coverUrl = safeItem.coverArt || safeItem.imageUrl || safeItem.url || safeItem.images?.[0]?.url || safeItem.album?.images?.[0]?.url || "https://placehold.co/400x400/17020B/E8A87C?text=Groove";
+  const coverUrl = safeItem.coverArt || safeItem.imageUrl || safeItem.url || safeItem.images?.[0]?.url || safeItem.album?.images?.[0]?.url || "/in.svg";
 
   // Generate platform links
   const platformLinks = useMemo(() => {
@@ -242,13 +238,17 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
   }, [item, title, artistsString, itemType, itemId]);
 
   // Dynamic direct link resolution via iTunes API, Spotify, etc.
-  const [directLinks, setDirectLinks] = useState({});
-  const [directFlags, setDirectFlags] = useState({});
+  const lookup = JSON.stringify([title, artistsString, itemType, itemId]);
+  const [result, setResult] = useState(() => {
+    const cached = resolved.get(lookup);
+    return cached?.expires > Date.now() ? cached : null;
+  });
+  const directLinks = result?.lookup === lookup ? result.links : null;
+  const directFlags = result?.lookup === lookup ? result.flags : {};
 
   useEffect(() => {
-    if (!isOpen || !item) return;
-
-    let isMounted = true;
+    if (directLinks) return;
+    const controller = new AbortController();
     axios.get("/api/groovelink/resolve", {
       params: {
         title,
@@ -256,20 +256,23 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
         type: itemType,
         mbid: itemId,
       },
+      signal: controller.signal,
       timeout: 6000,
     }).then((res) => {
-      if (isMounted && res.data?.success && res.data?.links) {
-        setDirectLinks(res.data.links);
-        setDirectFlags(res.data.isDirect || {});
+      if (!controller.signal.aborted && res.data?.success && res.data?.links) {
+        const value = { lookup, links: res.data.links, flags: res.data.isDirect || {}, expires: Date.now() + 300000 };
+        if (resolved.size >= 30) resolved.delete(resolved.keys().next().value);
+        resolved.set(lookup, value);
+        setResult(value);
       }
     }).catch((err) => {
-      console.warn("GrooveLink background direct link resolution failed:", err.message);
+      if (!controller.signal.aborted) console.warn("GrooveLink background direct link resolution failed:", err.message);
     });
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
-  }, [isOpen, item, title, artistsString, itemType, itemId]);
+  }, [title, artistsString, itemType, itemId, lookup, directLinks]);
 
   // Combine initial fallback links with verified direct links
   const effectiveLinks = useMemo(() => {
@@ -336,36 +339,31 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
 
   const canShare = typeof navigator !== "undefined" && !!navigator.share;
 
-  if (!mounted || !item) return null;
-
-  return createPortal(
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center p-0 sm:p-5 overflow-hidden">
+  return (
+        <div role="dialog" aria-modal="true" aria-label="Listen on" className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center sm:p-5 overflow-hidden">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/80 backdrop-blur-md"
+            className="fixed inset-0 bg-black/80"
           />
 
           {/* Modal Container: only rendered when neither full-screen QR nor GrooveCard is open */}
           {!qrFullScreen && !showGrooveCard && (
           <motion.div
             {...sheet.panel}
-            initial={{ opacity: 0, y: 60, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 60, scale: 0.96 }}
-            transition={{ type: "spring", damping: 28, stiffness: 350 }}
-            className="relative w-full max-w-xl bg-[var(--theme-surface-elevated)] backdrop-blur-2xl border-t sm:border border-[var(--theme-border)] rounded-t-[32px] sm:rounded-3xl shadow-2xl flex flex-col h-[85vh] sm:h-auto sm:max-h-[88vh] overflow-hidden z-10 font-sans pb-[env(safe-area-inset-bottom,0px)]"
+            initial={{ y: "100%" }}
+            animate={{ y: 0 }}
+            exit={{ y: "100%", transition: { duration: 0.18, ease: "easeIn" } }}
+            transition={{ duration: 0.26, ease: [0.2, 0.85, 0.3, 1] }}
+            className="relative w-full max-w-xl bg-[var(--theme-bg)] border-t sm:border border-[var(--theme-border)] rounded-t-[32px] sm:rounded-3xl shadow-2xl flex flex-col h-[85dvh] will-change-transform sm:h-auto sm:max-h-[88vh] overflow-hidden z-10 font-sans pb-[env(safe-area-inset-bottom,0px)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <img alt="" aria-hidden="true" src={coverUrl} className="absolute inset-x-0 top-0 w-full h-72 blur-3xl opacity-20 pointer-events-none object-cover -z-10" />
             <div {...sheet.handle}><span className="w-11 h-1.5 bg-[var(--theme-muted)]/50 rounded-full" /></div>
             {/* Header */}
-            <div className="flex items-center justify-between px-5 py-3 sm:py-4 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/90 backdrop-blur-md shrink-0">
+            <div className="flex items-center justify-between px-5 py-3 sm:py-4 border-b border-[var(--theme-border)] bg-[var(--theme-surface)]/90 shrink-0">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-full bg-[var(--theme-card)] border border-[var(--theme-border)] flex items-center justify-center p-1.5 shadow-sm">
                   <img src="/in.svg" alt="GrooveLink" className="w-full h-full object-contain" />
@@ -396,7 +394,7 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
             </div>
 
             {/* Scrollable Content */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y p-4 sm:p-5 space-y-4">
               {/* Item Card Summary */}
               <div className="flex items-center gap-4 p-3.5 rounded-2xl bg-[var(--theme-surface)]/90 border border-[var(--theme-border)] shadow-sm">
                 <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden flex-shrink-0 bg-[var(--theme-card)] border border-[var(--theme-border)] shadow">
@@ -417,7 +415,7 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
                     {itemType === "album" && <Disc size={12} className="text-[var(--theme-accent)]" />}
                     {itemType === "artist" && <Users size={12} className="text-[var(--theme-accent)]" />}
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--theme-accent)]">
-                      {itemType}
+                      {itemType === "track" ? "Song" : itemType}
                     </span>
                     {(item.releaseYear || item.releaseDate) && (
                       <>
@@ -480,7 +478,7 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
                     return (
                       <div
                         key={platformKey}
-                        className={`flex items-center justify-between p-3 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)]/60 backdrop-blur-sm transition-all duration-200 shadow-sm ${meta.borderHover}`}
+                        className={`flex items-center justify-between p-3 rounded-2xl border border-[var(--theme-border)] bg-[var(--theme-surface)]/60 transition-colors duration-150 ${meta.borderHover}`}
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <div className={`w-8 h-8 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] flex items-center justify-center flex-shrink-0 ${meta.textColor}`}>
@@ -521,37 +519,6 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
                 </div>
               </div>
 
-              {/* Expanded Inline QR Code Panel */}
-              {showQR && (
-                <div className="p-4 rounded-2xl bg-[var(--theme-surface)] border border-[var(--theme-border)] flex flex-col items-center gap-3 animate-fade-in">
-                  <div className="flex items-center justify-between w-full">
-                    <span className="text-xs font-bold text-[var(--theme-fg)] uppercase tracking-wider flex items-center gap-1.5">
-                      <QrCode size={14} className="text-[var(--theme-accent)]" />
-                      <span>Scan to Open GrooveLink</span>
-                    </span>
-                    <button
-                      onClick={handleOpenQrFullScreen}
-                      className="text-[10px] font-bold text-[var(--theme-accent)] hover:underline uppercase tracking-wider cursor-pointer"
-                    >
-                      Full Screen
-                    </button>
-                  </div>
-                  <div
-                    onClick={handleOpenQrFullScreen}
-                    className="relative w-44 h-44 p-3 bg-white rounded-2xl border border-gray-200 shadow-md flex items-center justify-center cursor-zoom-in group/qr transition duration-300 hover:scale-[1.02]"
-                    title="Click to view full screen"
-                  >
-                    <img src={qrCodeUrl} alt="QR Code" className="w-full h-full object-contain" />
-                    <div className="absolute w-10 h-10 bg-white border border-gray-200 rounded-full flex items-center justify-center shadow-lg p-1.5">
-                      <img src="/in.svg" alt="Groove Logo" className="w-full h-full object-contain" />
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-[var(--theme-muted)] text-center max-w-xs">
-                    Scan with any phone camera to open this {itemType} on Spotify, Apple Music, YouTube, and more.
-                  </p>
-                </div>
-              )}
-
               {/* Reference, Lyrics, Databases & Discography Links */}
               {extraLinks.length > 0 && (
                 <div className="pt-2 border-t border-[var(--theme-border)] space-y-2">
@@ -583,7 +550,7 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
             </div>
 
             {/* Modal Bottom Footer Actions */}
-            <div className="p-3 sm:p-4 border-t border-[var(--theme-border)] bg-[var(--theme-surface)]/90 backdrop-blur-md grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="p-3 sm:p-4 border-t border-[var(--theme-border)] bg-[var(--theme-surface)]/90 grid grid-cols-3 gap-2 sm:gap-3">
               {/* Share Link Button */}
               <button
                 onClick={handleNativeShare}
@@ -620,11 +587,11 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
           {/* Full-screen QR Modal: Shown exclusively and other modals are closed */}
           {qrFullScreen && (
             <div
-              className="fixed inset-0 bg-black/95 backdrop-blur-xl z-[600] flex flex-col items-center justify-center p-4 sm:p-6 animate-fade-in"
+              className="fixed inset-0 bg-black/95 z-[600] flex flex-col items-center justify-center p-4 sm:p-6 animate-fade-in"
               onClick={handleCloseQrFullScreen}
             >
               <div
-                className="max-w-md w-full flex flex-col items-center gap-5 sm:gap-6 bg-[var(--theme-card)]/90 border border-[var(--theme-border)] p-6 sm:p-8 rounded-3xl shadow-2xl backdrop-blur-2xl"
+                className="max-w-md w-full flex flex-col items-center gap-5 sm:gap-6 bg-[var(--theme-card)]/90 border border-[var(--theme-border)] p-6 sm:p-8 rounded-3xl shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between w-full">
@@ -699,8 +666,5 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
             />
           )}
         </div>
-      )}
-    </AnimatePresence>,
-    document.body
   );
 }
