@@ -30,7 +30,7 @@ import GrooveCardComposer from "./GrooveCardComposer";
 const PlatformIcons = {
   spotify: (
     <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.31a.754.754 0 0 1-1.037.248c-2.84-1.735-6.416-2.128-10.627-1.166a.75.75 0 0 1-.336-1.462c4.606-1.052 8.563-.61 11.752 1.343.364.223.477.7.248 1.037zm1.472-3.275a.94.94 0 0 1-1.296.31c-3.25-1.998-8.204-2.576-12.049-1.408a.939.939 0 0 1-.555-1.794c4.394-1.334 9.855-.688 13.59 1.606.425.26.56.816.31 1.286zm.126-3.41c-3.896-2.314-10.32-2.528-14.04-1.398a1.127 1.127 0 0 1-.655-2.158c4.275-1.298 11.369-1.045 15.86 1.623.497.295.66 936.365 1.433-.295.498-.936.66-1.53.5z"/>
+      <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.516 17.31a.754.754 0 0 1-1.037.248c-2.84-1.735-6.416-2.128-10.627-1.166a.75.75 0 0 1-.336-1.462c4.606-1.052 8.563-.61 11.752 1.343.364.223.477.7.248 1.037zm1.472-3.275a.94.94 0 0 1-1.296.31c-3.25-1.998-8.204-2.576-12.049-1.408a.939.939 0 0 1-.555-1.794c4.394-1.334 9.855-.688 13.59 1.606.425.26.56.816.31 1.286zm.126-3.41c-3.896-2.314-10.32-2.528-14.04-1.398a1.127 1.127 0 0 1-.655-2.158c4.275-1.298 11.369-1.045 15.86 1.623.497.295.66 .936 .365 1.433-.295.498-.936.66-1.53.5z"/>
     </svg>
   ),
   apple_music: (
@@ -373,10 +373,10 @@ export default function GrooveLinkModal({ isOpen, onClose, item, onOpenGrooveCar
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-base font-extrabold text-[var(--theme-fg)] tracking-tight font-display">
-                      GrooveLink
+                      Listen on
                     </h2>
                     <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-[var(--theme-accent-bg)] text-[var(--theme-accent-fg)]">
-                      Universal
+                      GrooveLink
                     </span>
                   </div>
                   <p className="text-[11px] text-[var(--theme-muted)] leading-none mt-0.5">

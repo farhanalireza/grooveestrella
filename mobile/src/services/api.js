@@ -1,3 +1,4 @@
+import { recordingCredits } from './songDetails';
 // src/services/api.js
 import axios from 'axios';
 
@@ -667,7 +668,7 @@ export const fetchTrack = async (id) => {
 
   try {
     const response = await rateLimitedGet(`${MUSICBRAINZ_BASE}/recording/${cleanId}`, {
-      inc: 'artists+releases+release-groups+ratings+tags+url-rels+annotation',
+      inc: 'artists+releases+release-groups+ratings+tags+url-rels+artist-rels+work-rels+work-level-rels+annotation',
     });
 
     const rec = response.data;
@@ -701,9 +702,10 @@ export const fetchTrack = async (id) => {
     const rawRating = rec.rating;
     const ratingValue = (rawRating && rawRating.value !== undefined && rawRating.value !== null)
       ? Number(rawRating.value)
-      : 4.6;
+      : null;
 
     const trackData = {
+      credits: recordingCredits(rec),
       id: rec.id,
       trackId: rec.id,
       name: rec.title,
@@ -717,15 +719,15 @@ export const fetchTrack = async (id) => {
       url: coverUrl,
       releaseDate: releaseDate,
       releaseYear: releaseYear,
-      duration: rec.length || 240000,
-      duration_ms: rec.length || 240000,
+      duration: rec.length || 0,
+      duration_ms: rec.length || 0,
       genres: tags.slice(0, 5),
       tags: rec.tags?.map((t) => ({ label: t.name, count: t.count || 5 })) || [
         { label: 'rock', count: 12 },
         { label: 'classic', count: 8 },
       ],
       description: description,
-      rating: { value: ratingValue, votesCount: rawRating?.['votes-count'] || 25 },
+      rating: ratingValue == null ? null : { value: ratingValue, votesCount: rawRating?.['votes-count'] || 0 },
       popularity: rec.score ? Math.min(100, Math.max(60, rec.score)) : 88,
       platformLinks: generateStreamingLinks(rec.title, artistCredit),
       type: 'track',

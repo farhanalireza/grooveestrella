@@ -9,12 +9,9 @@ import {
     Share2, 
     Plus, 
     Check, 
-    Sparkles, 
     ListPlus, 
     QrCode, 
     ChevronRight, 
-    Award, 
-    Clock, 
     Music,
     BookOpen,
     Tag,
@@ -23,6 +20,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import dynamic from "next/dynamic";
+import SongNotes from "@/Components/SongNotes";
 import { extractAdaptivePalette } from "@/lib/colorExtractor";
 import DiscLoader from "@/Components/DiscLoader";
 
@@ -266,13 +264,13 @@ export default function TrackDetailClient({ id, initialData }) {
             style={{ background: theme === 'adaptive' && colors?.gradient ? colors.gradient : undefined }}
         >
             {/* Full Screen Dynamic Ambient Art-Cover Backdrop with Natural Theme Gradient Integration */}
-            <div className="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-[min(90vh,780px)] pointer-events-none z-0 overflow-hidden">
                 <div 
-                    className="absolute inset-0 bg-cover bg-center scale-125 blur-3xl opacity-40 saturate-150 transition-all duration-700"
+                    className="absolute inset-0 bg-cover bg-center scale-110 blur-md opacity-90 saturate-150 transition-all duration-700"
                     style={{ backgroundImage: `url(${coverUrl})` }}
                 />
                 <div 
-                    className="absolute inset-0 bg-gradient-to-b from-[var(--theme-bg)]/20 via-[var(--theme-bg)]/70 to-[var(--theme-bg)]"
+                    className="absolute inset-0 bg-gradient-to-b from-[var(--theme-bg)]/20 via-[var(--theme-bg)]/75 to-[var(--theme-bg)]"
                 />
             </div>
 
@@ -327,7 +325,9 @@ export default function TrackDetailClient({ id, initialData }) {
             {/* Centered Apple Music Style Hero */}
             <div className="relative z-10 w-full max-w-xl mx-auto flex flex-col items-center text-center px-4 mb-8">
                 {/* Square Track Artwork */}
-                <div className="w-56 h-56 sm:w-64 sm:h-64 md:w-72 md:h-72 aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl bg-[var(--theme-surface)] ring-1 ring-[var(--theme-border)] group relative">
+                <div className="relative isolate w-[min(74vw,350px)] aspect-square">
+                    <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover blur-2xl opacity-80 translate-y-4 -z-10"/>
+                    <div className="size-full rounded-2xl overflow-hidden shadow-2xl ring-1 ring-white/20 group">
                     <img 
                         src={coverUrl} 
                         alt={track.name || track.title} 
@@ -336,6 +336,7 @@ export default function TrackDetailClient({ id, initialData }) {
                     />
                 </div>
 
+                </div>
                 {/* Track Title with Explicit [E] badge */}
                 <div className="mt-5 sm:mt-6 flex items-center justify-center gap-2 flex-wrap">
                     <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight text-[var(--theme-fg)] tracking-tight font-display">
@@ -412,32 +413,23 @@ export default function TrackDetailClient({ id, initialData }) {
                     />
                 </div>
 
-                {/* Centered Action Controls Row: GrooveCard, Open GrooveLink, Add to Playlist, Bookmark, QR */}
-                <div className="mt-6 flex items-center justify-center gap-3 sm:gap-4 max-w-full flex-wrap">
-                    {/* Create GrooveCard Button */}
-                    <button
-                        onClick={() => setIsGrooveCardOpen(true)}
-                        className="w-12 h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)] group"
-                        title="Create GrooveCard"
-                    >
-                        <Sparkles size={20} className="text-[var(--theme-fg)] group-hover:text-[var(--theme-accent)] transition-colors" />
-                    </button>
-
-                    {/* Prominent Open GrooveLink Pill Button */}
+                {/* Centered Action Controls Row: GrooveCard, Listen on, Add to Playlist, Bookmark, QR */}
+                <div className="mt-5 flex items-center justify-center gap-1.5 sm:gap-4 max-w-full flex-wrap">
+                    {/* Prominent Listen on Pill Button */}
                     <button
                         onClick={() => setIsGrooveLinkOpen(true)}
-                        className="h-12 px-6 sm:px-8 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-xl cursor-pointer shrink-0 whitespace-nowrap"
-                        title="Open GrooveLink"
+                        className="h-12 px-4 sm:px-6 rounded-full bg-[var(--theme-accent)] hover:opacity-95 active:scale-95 text-[var(--theme-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-xl cursor-pointer shrink-0 whitespace-nowrap"
+                        title="Listen on"
                     >
-                        <img src="/in.svg" alt="GrooveLink" className="w-5 h-5 object-contain shrink-0" />
-                        <span className="whitespace-nowrap">Open GrooveLink</span>
+                        <img src="/in.svg" alt="" className="w-5 h-5 object-contain shrink-0" />
+                        <span className="whitespace-nowrap">Listen on</span>
                         <ChevronRight size={15} className="shrink-0" />
                     </button>
 
                     {/* Add to Playlist Button */}
                     <button
                         onClick={handleAddToPlaylist}
-                        className="w-12 h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)] group"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)] group"
                         title="Add to Playlist"
                     >
                         <ListPlus size={20} className="text-[var(--theme-fg)] group-hover:text-[var(--theme-accent)] transition-colors" />
@@ -446,7 +438,7 @@ export default function TrackDetailClient({ id, initialData }) {
                     {/* Bookmark / Library Button */}
                     <button
                         onClick={toggleSave}
-                        className="w-12 h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)]"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)]"
                         title={saved ? "Remove from Library" : "Add to Library"}
                     >
                         {saved ? <Check size={20} className="text-[var(--theme-accent)]" /> : <Plus size={20} />}
@@ -455,23 +447,22 @@ export default function TrackDetailClient({ id, initialData }) {
                     {/* QR Code Button: opens directly in full screen */}
                     <button
                         onClick={() => setQrFullScreen(true)}
-                        className="w-12 h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)] group"
+                        className="w-10 h-10 sm:w-12 sm:h-12 rounded-full aspect-square shrink-0 bg-[var(--theme-card)]/80 hover:bg-[var(--theme-surface)] active:scale-95 text-[var(--theme-fg)] flex items-center justify-center transition-all duration-200 backdrop-blur-md cursor-pointer shadow-lg border border-[var(--theme-border)] group"
                         title="View Full-Screen QR Code"
                     >
                         <QrCode size={19} className="text-[var(--theme-fg)] group-hover:text-[var(--theme-accent)] transition-colors" />
                     </button>
                 </div>
 
-                {/* Score & Rating Pie Chart */}
-                <div className="mt-5 flex items-center justify-center gap-3">
-                    <div className="px-3 py-1.5 rounded-full bg-[var(--theme-card)]/80 backdrop-blur-md border border-[var(--theme-border)] flex items-center gap-2">
-                        <Award size={14} className="text-[var(--theme-accent)]" />
-                        <span className="text-xs font-bold text-[var(--theme-fg)]">Score: {track.popularity || 85}</span>
-                    </div>
-                    <RatingPieChart rating={track.rating || { value: (track.popularity ? (track.popularity / 20) : 4.5) }} />
-                </div>
-
+                {track.rating?.value != null && <div className="mt-5">
+                    <RatingPieChart rating={track.rating} />
+                </div>}
             </div>
+
+            <SongNotes key={track.id || id} id={track.id || id}
+                song={{ title: track.name || track.title, artist: artistsList.map(a => a.name).join(", "),
+                    album: track.album?.name || (typeof track.album === "string" ? track.album : ""), duration: durationMs }}
+                credits={track.credits || []} onCard={() => setIsGrooveCardOpen(true)} />
 
             {/* Integrated Sticky Navigation Tabs (Part of the Page, Not an Isolated Component) */}
             <div className="sticky top-0 z-30 bg-[var(--theme-bg)]/90 backdrop-blur-xl border-b border-[var(--theme-border)]/30 mt-6 mb-8 transition-colors w-full">

@@ -1,3 +1,4 @@
+import { recordingCredits } from './songDetails';
 // src/lib/musicbrainzServer.js
 import axios from 'axios';
 
@@ -991,7 +992,7 @@ export async function fetchMusicBrainzTrackServer(id) {
   return getCachedOrInFlight(cacheKey, async () => {
     try {
       const response = await rateLimitedGet(`${MUSICBRAINZ_BASE}/recording/${id}`, {
-        inc: 'artists+releases+release-groups+ratings+tags+genres+url-rels+annotation',
+        inc: 'artists+releases+release-groups+ratings+tags+genres+url-rels+artist-rels+work-rels+work-level-rels+annotation',
       });
 
       const rec = response.data;
@@ -1049,6 +1050,7 @@ export async function fetchMusicBrainzTrackServer(id) {
         : null;
 
       const trackData = {
+        credits: recordingCredits(rec),
         id: rec.id,
         trackId: rec.id,
         name: rec.title,

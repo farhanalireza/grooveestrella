@@ -1,3 +1,4 @@
+import SongNotes from '../../src/components/SongNotes';
 import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/track/[id].js
 import React, { useState, useEffect, useMemo } from 'react';
@@ -34,7 +35,7 @@ import {
 import GrooveLogo from '../../src/components/GrooveLogo';
 
 function msToMmSs(ms) {
-  if (!ms) return '00:00';
+  if (!ms) return "";
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
@@ -160,11 +161,10 @@ export default function TrackDetailScreen() {
   const trackTitle = track?.title || track?.name || 'Unknown Track';
   const trackArtist = track?.artist || 'Unknown Artist';
   const albumName = track?.album?.name || track?.album || '';
-  const albumId = track?.album?.id || track?.albumID || '';
+  const albumId = track?.album?.id || track?.albumID || track?.albumId || '';
   const coverUrl = track?.coverArt || track?.image || track?.album?.images?.[0]?.url || 'https://placehold.co/600x600/17020B/E8A87C?text=Track';
   const durationText = msToMmSs(track?.duration_ms || track?.duration);
   const releaseYear = track?.releaseYear || (track?.releaseDate ? new Date(track.releaseDate).getFullYear() : 'Track');
-  const popularityScore = track?.popularity || 85;
   const canonicalUrl = `https://groove.amplecen.com/track/${id}`;
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&color=d4af37&bgcolor=ffffff&ecc=H&data=${encodeURIComponent(canonicalUrl)}`;
 
@@ -181,8 +181,8 @@ export default function TrackDetailScreen() {
       <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
         <Image
           source={{ uri: coverUrl }}
-          style={[StyleSheet.absoluteFillObject, { opacity: isDark ? 0.68 : 0.82 }]}
-          blurRadius={Platform.OS === 'ios' ? 26 : 16}
+          style={[StyleSheet.absoluteFillObject, { opacity: 0.9 }]}
+          blurRadius={10}
           resizeMode="cover"
         />
         <LinearGradient
@@ -216,8 +216,11 @@ export default function TrackDetailScreen() {
         {/* Centered Apple Music Style Hero */}
         <Animated.View entering={FadeInDown.duration(400)} style={styles.heroCenterContainer}>
           {/* Square Artwork */}
-          <View style={styles.coverWrapper}>
+          <View style={styles.coverGlow}>
+            <Image blurRadius={26} source={{ uri: coverUrl }} style={styles.glowImage} />
+            <View style={styles.coverWrapper}>
             <Image source={{ uri: coverUrl }} style={styles.coverImage} resizeMode="cover" />
+            </View>
           </View>
 
           {/* Track Title + Explicit [E] Badge */}
@@ -272,19 +275,7 @@ export default function TrackDetailScreen() {
 
           {/* Centered Action Controls Row (5 buttons matching web) */}
           <View style={styles.actionRow}>
-            {/* 1. Sparkles (GrooveCard) */}
-            <TouchableOpacity
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setShowGrooveCardModal(true);
-              }}
-              style={styles.circleActionBtn}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="sparkles" size={19} color="#FFF2DF" />
-            </TouchableOpacity>
-
-            {/* 2. Open GrooveLink Pill Button */}
+            {/* 2. Listen on Pill Button */}
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -294,7 +285,7 @@ export default function TrackDetailScreen() {
               activeOpacity={0.85}
             >
               <GrooveLogo size={16} color="#17020B" style={{ marginRight: 6 }} />
-              <Text style={styles.grooveLinkPillText}>Open GrooveLink</Text>
+              <Text style={styles.grooveLinkPillText}>Listen on</Text>
               <Ionicons name="chevron-forward" size={14} color="#17020B" style={{ marginLeft: 2 }} />
             </TouchableOpacity>
 
@@ -343,14 +334,12 @@ export default function TrackDetailScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Score & Rating Pie Chart Badge */}
-          <View style={styles.scoreRow}>
-            <View style={[styles.scoreBadge, { backgroundColor: 'rgba(255, 255, 255, 0.08)', borderColor: 'rgba(255, 255, 255, 0.12)' }]}>
-              <Ionicons name="trophy-outline" size={13} color={colors.accent} />
-              <Text style={[styles.scoreText, { color: colors.text }]}>Score: {popularityScore}</Text>
-            </View>
-            <RatingPieChart rating={track?.rating || { value: popularityScore / 20 }} />
-          </View>
+          {track?.rating?.value != null && <View style={styles.scoreRow}>
+            <RatingPieChart rating={track.rating} />
+          </View>}
+
+          <SongNotes key={id} id={id} credits={track?.credits || []} onCard={() => setShowGrooveCardModal(true)}
+            song={{ title: trackTitle, artist: trackArtist, album: albumName, duration: track?.duration_ms || track?.duration }} />
 
           {/* Description / Overview & Lore */}
           {track?.description ? (
@@ -494,10 +483,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
   },
+  coverGlow: {
+    width: '82%',
+    maxWidth: 340,
+    aspectRatio: 1,
+  },
+  glowImage: {
+    position: 'absolute', left: '-6%', top: '2%', width: '112%', height: '110%',
+    opacity: 0.68, borderRadius: 42,
+  },
   coverWrapper: {
-    width: 230,
-    height: 230,
-    borderRadius: 24,
+    width: '100%', height: '100%',
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: 'rgba(71, 11, 36, 0.4)',
     borderWidth: 1,
@@ -527,7 +524,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   trackTitleText: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '800',
     fontFamily: FONTS.display,
     textAlign: 'center',
@@ -607,7 +604,7 @@ const styles = StyleSheet.create({
   },
   grooveLinkPillBtn: {
     height: 44,
-    paddingHorizontal: 20,
+    paddingHorizontal: 12,
     borderRadius: 22,
     flexDirection: 'row',
     alignItems: 'center',

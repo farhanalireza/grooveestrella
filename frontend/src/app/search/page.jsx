@@ -3,8 +3,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import axios from 'axios';
+import useLocalText from '@/hooks/useLocalText';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { addRecent, genres, historyKey, picks } from '@/lib/discovery';
+import LibraryCoverImage from '@/Components/LibraryCoverImage';
 import { Award, ChevronRight } from 'lucide-react';
 import SearchComp from '@/Components/Search';
 import useDebouncedSearch from '@/hooks/useDebouncedSearch';
@@ -17,11 +19,18 @@ import OfficialListCover from '@/Components/OfficialListCover';
 import GrooveLoader from '@/Components/GrooveLoader';
 
 export default function SearchPage() {
+    return <React.Suspense fallback={<GrooveLoader />}><SearchContent /></React.Suspense>;
+}
+
+function SearchContent() {
+    const params = useSearchParams();
+    return <Explore key={params.toString()} params={params} />;
+}
+
+function Explore({ params }) {
     const router = useRouter();
-    const [searchResults, setSearchResults] = useState([]);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [searchType, setSearchType] = useState("track");
+    const [searchTerm, setSearchTerm] = useState(params.get('q') || '');
+    const [searchType, setSearchType] = useState(params.get('type') || 'track');
     const [officialLists, setOfficialLists] = useState([]);
 
     useEffect(() => {
@@ -37,118 +46,86 @@ export default function SearchPage() {
         return () => { active = false; };
     }, []);
 
-    const debouncedSearch = useDebouncedSearch(searchTerm, searchType, setLoading, setSearchResults);
-    
-    useEffect(() => {
-        if (typeof window !== "undefined") {
-            const params = new URLSearchParams(window.location.search);
-            const query = params.get("q") || "";
-            const type = params.get("type") || "track";
-            if (!query && ["artist", "album"].includes(type)) setSearchType(type);
-            if (query) {
-                if (query.startsWith("http://") || query.startsWith("https://")) {
-                    setLoading(true);
-                    axios.post("/api/convert", { url: query })
-                        .then((res) => {
-                            if (res.data?.success && res.data?.redirectUrl) {
-                                router.replace(res.data.redirectUrl);
-                            }
-                        })
-                        .catch(() => {
-                            setSearchTerm(query);
-                            setSearchType(type);
-                            debouncedSearch(query, type);
-                        });
-                    return;
-                }
-                setSearchTerm(query);
-                setSearchType(type);
-            }
-        }
-    }, [router]);
+    const [history, setHistory] = useLocalText(historyKey);
+    let recent = [];
+    try {
+        const saved = JSON.parse(history || '[]');
+        if (Array.isArray(saved)) recent = saved;
+    } catch {}
+    const [trending, setTrending] = useState([]);
+    const [genre, setGenre] = useState(false);
+    const { searchResults, loading, failed } = useDebouncedSearch(searchTerm, searchType, genre, router);
 
-    function handleSearchChange(query, type) {
+    useEffect(() => {
+        fetch('/api/discovery').then(r => r.json()).then(data => {
+            if (Array.isArray(data)) setTrending(data);
+        }).catch(() => {});
+    }, []);
+
+    function handleSearchChange(query, type, byGenre = false) {
         setSearchTerm(query);
         setSearchType(type);
-        if (query.trim() === "") {
-            setSearchResults([]);
-            return;
-        }
-        if (query.trim().startsWith("http://") || query.trim().startsWith("https://")) {
-            setLoading(true);
-            axios.post("/api/convert", { url: query.trim() })
-                .then((res) => {
-                    if (res.data?.success && res.data?.redirectUrl) {
-                        router.push(res.data.redirectUrl);
-                    }
-                })
-                .catch(() => {
-                    debouncedSearch(query, type);
-                });
-            return;
-        }
-        debouncedSearch(query, type);
+        setGenre(byGenre);
     }
 
-    const POPULAR_SEARCHES = [
-        { label: "David Bowie", type: "artist" },
-        { label: "Pink Floyd", type: "artist" },
-        { label: "The Beatles", type: "artist" },
-        { label: "Queen", type: "artist" },
-        { label: "Daft Punk", type: "artist" },
-        { label: "Radiohead", type: "artist" },
-        { label: "Led Zeppelin", type: "artist" },
-        { label: "Michael Jackson", type: "artist" },
-    ];
+    function saveRecent(list) {
+        try { setHistory(JSON.stringify(list)); } catch {}
+    }
 
-    const GENRE_TAGS = ["Classic Rock", "Synthpop", "Jazz", "Electronic", "Indie Rock", "Post-Punk", "Ambient"];
+    // Store completed music searches, never partial keystrokes, profile lookups or pasted links.
+    function remember(item) {
+        if (!item || !['artist', 'album', 'track'].includes(searchType)) return;
+        saveRecent(addRecent(recent, { query: searchTerm.trim(), type: searchType, genre,
+            image: item.url || item.image || item.coverArt, title: item.title || item.name }));
+    }
 
     return (
-        <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-6 pb-36 md:pl-10 md:pr-10 lg:pl-32 lg:pr-32 pt-12 transition-colors duration-300">
-            {/* Header / Search Controls */}
-            <div className="mb-6">
-                <SearchComp searchType={searchType} initialQuery={searchTerm} handleChange={handleSearchChange} />
+        <div className="min-h-screen text-[var(--theme-fg)] px-4 sm:px-8 pb-36 pt-6 max-w-6xl mx-auto">
+            <h1 className="text-4xl sm:text-5xl tracking-tight font-black mb-3">Explore</h1>
+            <div className="sticky top-0 z-30 pt-2 pb-4 bg-gradient-to-b from-[var(--theme-bg)] via-[var(--theme-bg)] to-transparent">
+                <SearchComp searchType={searchType} initialQuery={searchTerm} handleChange={handleSearchChange}
+                    onSubmit={() => remember(searchResults[0])} />
             </div>
-
-            {/* Prompt helper */}
-            <p className="text-[var(--theme-muted)] text-xs md:text-sm font-semibold text-center mb-6 tracking-wide uppercase">
-                {searchTerm
-                    ? `Displaying results for: "${searchTerm}"`
-                    : "Discover tracks, artists, albums, playlists, or users"}
-            </p>
-
-            {/* If no search term entered, show engaging popular search chips */}
-            {!searchTerm && (
-                <div className="max-w-2xl mx-auto mb-10 flex flex-col items-center text-center space-y-4">
-                    <span className="text-[11px] font-bold tracking-widest uppercase text-[var(--theme-muted)]">
-                        Popular Searches
-                    </span>
-                    <div className="flex flex-wrap justify-center gap-2">
-                        {POPULAR_SEARCHES.map((item) => (
-                            <button
-                                key={item.label}
-                                onClick={() => handleSearchChange(item.label, item.type)}
-                                className="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[var(--theme-card)] border border-[var(--theme-border)] text-[var(--theme-fg)] hover:border-[var(--theme-accent)] hover:text-[var(--theme-accent)] transition shadow-sm cursor-pointer"
-                            >
-                                🔥 {item.label}
-                            </button>
-                        ))}
-                    </div>
-
-                    <span className="text-[11px] font-bold tracking-widest uppercase text-[var(--theme-muted)] pt-2">
-                        Browse by Musical Style
-                    </span>
-                    <div className="flex flex-wrap justify-center gap-1.5">
-                        {GENRE_TAGS.map((genre) => (
-                            <button
-                                key={genre}
-                                onClick={() => handleSearchChange(genre, "album")}
-                                className="px-3 py-1 rounded-full text-[11px] font-medium bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-muted)] hover:text-[var(--theme-fg)] hover:border-[var(--theme-accent)] transition cursor-pointer"
-                            >
-                                #{genre}
-                            </button>
-                        ))}
-                    </div>
+            {!searchTerm.trim() && (
+                <div className="space-y-7 max-w-4xl mx-auto pt-3">
+                    {recent.length > 0 && <section>
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="text-xl font-bold">Recent searches</h2>
+                            <button className="text-sm cursor-pointer text-[var(--theme-accent)]" onClick={() => saveRecent([])}>Clear history</button>
+                        </div>
+                        <div className="flex overflow-x-auto gap-3 pb-2">
+                            {recent.map(item => <button key={item.type + item.query} onClick={() => handleSearchChange(item.query, item.type, item.genre)}
+                                className="w-24 shrink-0 text-sm cursor-pointer transition active:scale-95">
+                                <div className="size-20 mx-auto mb-2"><LibraryCoverImage src={item.image} isCircle={item.type === 'artist'} alt=""/></div>
+                                <span className="block truncate font-bold">{item.query}</span>
+                                <span className="block text-xs truncate text-[var(--theme-muted)]">{item.title}</span>
+                            </button>)}
+                        </div>
+                    </section>}
+                    <section>
+                        <h2 className="text-xl font-bold mb-3">{trending.length ? 'Trending artists' : 'Artists to discover'}</h2>
+                        <div className="flex gap-2 flex-wrap">
+                            {(trending.length ? trending : picks).map((name, i) =>
+                                <button key={name} onClick={() => handleSearchChange(name, 'artist')}
+                                    className="bg-[var(--theme-surface)] px-4 py-2.5 rounded-full text-sm font-semibold cursor-pointer transition hover:scale-105 active:scale-95">
+                                    <span className="text-[var(--theme-accent)] mr-2">{trending.length ? i+1 : '✦'}</span>{name}
+                                </button>)}
+                        </div>
+                        {trending.length > 0 && <p className="text-xs text-[var(--theme-muted)] mt-2">From Apple Music’s most played songs in the US</p>}
+                    </section>
+                    <section>
+                        <h2 className="text-xl font-bold mb-3">Explore by genre</h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                            {genres.map(([label, from, to], i) =>
+                                <button key={label} onClick={() => handleSearchChange(label, 'artist', true)}
+                                    style={{background: `linear-gradient(125deg,${from} 30%,${to})`}}
+                                    className="relative isolate overflow-hidden rounded-2xl text-white text-left p-4 h-24 sm:h-28 cursor-pointer font-extrabold text-lg tracking-tight transition hover:scale-[1.03] active:scale-95">
+                                    <span aria-hidden="true" className="absolute -right-12 -bottom-12 size-36 rounded-full -z-10 shadow-xl"
+                                        style={{background: `repeating-radial-gradient(circle,transparent 0 ${5+i%4}px,#ffffff40 ${6+i%4}px ${7+i%4}px)`}}/>
+                                    {label}
+                                </button>)}
+                        </div>
+                    </section>
 
                     {/* Official Curated Lists Discovery Block */}
                     <div className="w-full pt-6 text-left space-y-3">
@@ -213,12 +190,15 @@ export default function SearchPage() {
             )}
 
             {/* Results Grid */}
-            <div className="flex justify-center p-2 sm:p-4">
+            <div key={searchType} className="flex justify-center animate-fade-in pt-3" onClickCapture={event => {
+                const target = event.target.closest('[data-result]');
+                if (target) remember(searchResults[Number(target.dataset.result)]);
+            }}>
                 {loading ? (
                     <div className="flex flex-col items-center justify-center py-20">
                         <GrooveLoader size={44} text="Searching catalog..." />
                     </div>
-                ) : searchResults.length === 0 && searchTerm ? (
+                ) : failed ? (<p role="alert">Search unavailable. Please try again.</p>) : searchResults.length === 0 && searchTerm.trim() ? (
                     <div className="text-center py-20">
                         <span className="text-[var(--theme-muted)] text-sm font-medium">No results found for &quot;{searchTerm}&quot;. Try another search.</span>
                     </div>
@@ -232,7 +212,7 @@ export default function SearchPage() {
                             const artistsList = track.artists?.map((art) => ({ name: art.name, id: art.id })) || [];
                             const artistsQuery = track.artists?.map(a => a.name).join(' ') || '';
                             return (
-                                <React.Fragment key={`${track.id}-${index}`}>
+                                <div className="contents" data-result={index} key={`${track.id}-${index}`}>
                                     {track.type === "artist" && (
                                         <ArtistCard
                                             url={track.url}
@@ -267,7 +247,7 @@ export default function SearchPage() {
 
                                     {track.type === "playlist" && (
                                         <PlaylistCard
-                                            owner={track.owner}
+                                            owner={track.owner?.display_name || (typeof track.owner === "string" ? track.owner : "You")}
                                             isPublic={track.public}
                                             spoURL={track.spoURL}
                                             url={track.url}
@@ -288,7 +268,7 @@ export default function SearchPage() {
                                             followers={track.followers}
                                         />
                                     )}
-                                </React.Fragment>
+                                </div>
                             );
                         })}
                     </div>

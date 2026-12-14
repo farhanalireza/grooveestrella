@@ -524,12 +524,13 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                     onTouchCancel={() => setIsVinylActive(false)}
                     onClick={() => setIsVinylActive(prev => !prev)}
                 >
+                    <img aria-hidden="true" alt="" src={displayCoverUrl} className="absolute inset-0 w-full h-full object-cover translate-y-5 blur-2xl opacity-80 saturate-150" />
                     {/* Concentric Vinyl Disc Peeking from behind the jacket */}
                     <div 
-                        className={`absolute w-52 h-52 sm:w-56 sm:h-56 md:w-64 md:h-64 rounded-full bg-[#0c0d12] shadow-2xl border border-white/10 flex items-center justify-center transition-all duration-700 ease-out pointer-events-none select-none z-0 ${
+                        className={`absolute size-[94%] rounded-full bg-[#0c0d12] shadow-2xl border border-white/10 flex items-center justify-center transition-all duration-700 ease-out pointer-events-none select-none z-0 ${
                             isVinylActive
                                 ? 'translate-x-12 sm:translate-x-16 rotate-45 scale-105'
-                                : 'translate-x-4 sm:translate-x-6 rotate-12 group-hover:translate-x-12 sm:group-hover:translate-x-16 group-hover:rotate-45'
+                                : 'translate-x-0 rotate-12 group-hover:translate-x-12 sm:group-hover:translate-x-16 group-hover:rotate-45'
                         }`}
                         style={{
                             backgroundImage: 'repeating-radial-gradient(circle, #16181f, #16181f 2px, #0c0d12 3px, #0c0d12 4px)',
@@ -544,7 +545,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                     </div>
 
                     {/* Front Album Jacket Cover - slightly increased size on mobile (w-56 h-56 instead of w-52 h-52) */}
-                    <div className={`relative z-10 w-56 h-56 sm:w-60 sm:h-60 md:w-68 md:h-68 aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl bg-black/40 ring-1 ring-white/20 backdrop-blur-sm transition-all duration-500 ${
+                    <div className={`relative z-10 w-[min(72vw,340px)] aspect-square rounded-2xl sm:rounded-3xl overflow-hidden shadow-2xl bg-black/40 ring-1 ring-white/20 backdrop-blur-sm transition-all duration-500 ${
                         isVinylActive
                             ? 'shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)] scale-[1.02]'
                             : 'group-hover:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.8)]'
@@ -575,9 +576,9 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                 <div className="mt-4 sm:mt-5 flex items-center justify-center gap-2 flex-wrap max-w-lg">
                     <h1 className="text-2xl sm:text-3xl md:text-4xl font-black leading-tight text-[var(--album-fg)] tracking-tight font-display text-center inline-flex items-center gap-2 flex-wrap justify-center">
                         <span>{album.name || album.title}</span>
-                        <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] text-[10px] font-bold bg-[var(--album-surface)] text-[var(--album-fg)] shrink-0 select-none align-middle" title="Explicit Content">
+                        {(album.explicit || tracks.some(track => track.explicit)) && <span className="inline-flex items-center justify-center w-4 h-4 rounded-[3px] text-[10px] font-bold bg-[var(--album-surface)] text-[var(--album-fg)] shrink-0 select-none align-middle" title="Explicit Content">
                             E
-                        </span>
+                        </span>}
                     </h1>
                 </div>
 
@@ -604,45 +605,9 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                     ))}
                 </div>
 
-                {/* Refined Responsive Metadata (Year & Genre • Songs, Duration, Discs & Editions) */}
-                <div className="mt-2.5 flex flex-col items-center justify-center gap-2 select-none max-w-md mx-auto">
-                    {/* Primary Musical Lore */}
-                    {(releaseYear || displayGenre) && (
-                        <div className="flex items-center justify-center gap-2 text-xs font-semibold text-[var(--album-muted)] flex-wrap">
-                            {releaseYear && <span>{releaseYear}</span>}
-                            {releaseYear && displayGenre && <span className="opacity-40">·</span>}
-                            {displayGenre && <span className="text-[var(--album-fg)] font-medium">{displayGenre}</span>}
-                        </div>
-                    )}
-
-                    {/* Secondary Metrics & Badges Row (Clean dot separator, high contrast pills) */}
-                    <div className="flex items-center justify-center gap-2 flex-wrap text-xs">
-                        {tracks.length > 0 && (
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--album-surface)] backdrop-blur-md border border-[var(--album-border)] text-[var(--album-fg)] text-[11px] font-medium shadow-sm">
-                                <Clock size={11} className="text-[var(--album-accent)] shrink-0" />
-                                <span>{tracks.length} songs{formattedTotalTime ? ` · ${formattedTotalTime}` : ''}</span>
-                            </span>
-                        )}
-
-                        {discCount > 1 && (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--album-surface)] backdrop-blur-md border border-[var(--album-border)] text-[var(--album-fg)] text-[11px] font-semibold shadow-sm">
-                                <Disc size={11} className="text-[var(--album-accent)] shrink-0" />
-                                <span>{discCount} Discs</span>
-                            </span>
-                        )}
-
-                        {album.editions && album.editions.length > 1 && (
-                            <button
-                                onClick={() => setIsEditionsDrawerOpen(true)}
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--album-accent)]/20 [@media(hover:hover)]:hover:bg-[var(--album-accent)]/30 text-[var(--album-accent)] border border-[var(--album-accent)]/40 text-[11px] font-bold transition-all shadow-sm cursor-pointer active:scale-95"
-                                title="Explore pressings & editions"
-                            >
-                                <Layers size={11} className="shrink-0" />
-                                <span>{album.editions.length} Editions</span>
-                            </button>
-                        )}
-                    </div>
-                </div>
+                <p className="mt-2 text-sm font-medium text-[var(--album-muted)]">
+                    {[releaseYear, displayGenre, formattedTotalTime].filter(Boolean).join(" · ")}
+                </p>
 
                 {/* Golden Rate Button & 10-Star Rating Widget */}
                 <div className="mt-3.5 flex items-center justify-center">
@@ -668,14 +633,14 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                         <Sparkles size={20} className="text-[var(--album-fg)] [@media(hover:hover)]:group-hover:text-[var(--album-accent)] transition-colors" />
                     </button>
 
-                    {/* Prominent Open GrooveLink Pill Button */}
+                    {/* Prominent Listen on Pill Button */}
                     <button
                         onClick={() => setIsGrooveLinkOpen(true)}
-                        className="h-12 px-6 sm:px-8 rounded-full bg-[var(--album-accent)] hover:opacity-95 active:scale-95 text-[var(--album-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-xl cursor-pointer shrink-0 whitespace-nowrap"
-                        title="Open GrooveLink & Universal Streaming"
+                        className="h-12 px-4 sm:px-6 rounded-full bg-[var(--album-accent)] hover:opacity-95 active:scale-95 text-[var(--album-accent-fg)] font-black text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2 transition-all duration-200 shadow-xl cursor-pointer shrink-0 whitespace-nowrap"
+                        title="Listen on"
                     >
-                        <img src="/in.svg" alt="GrooveLink" className="w-5 h-5 object-contain shrink-0" />
-                        <span className="whitespace-nowrap">Open GrooveLink</span>
+                        <img src="/in.svg" alt="" className="w-5 h-5 object-contain shrink-0" />
+                        <span className="whitespace-nowrap">Listen on</span>
                         <ChevronRight size={15} className="shrink-0" />
                     </button>
 
@@ -768,7 +733,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                     {/* Header row with Tracklist title */}
                     <div className="flex items-center justify-between mb-5 px-1">
                         <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--album-fg)] tracking-tight font-display">
-                            Tracklist
+                            Tracklist <span className="text-sm font-normal text-[var(--album-muted)]">{tracks.length} songs{discCount > 1 && ` · ${discCount} discs`}</span>
                         </h2>
 
                         {album.editions && album.editions.length > 1 && (
@@ -854,7 +819,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                                                         return (
                                                             <div key={`${tId || 'track'}-${discSection.discNumber}-${sideSection.side || 'side'}-${index}`}>
                                                                 <div 
-                                                                    className={`flex items-center justify-between py-3.5 sm:py-4 px-1.5 sm:px-2.5 [@media(hover:hover)]:hover:bg-[var(--album-surface)] [@media(hover:hover)]:hover:rounded-xl transition-colors duration-150 group ${
+                                                                    className={`flex items-center justify-between py-3 px-1 [@media(hover:hover)]:hover:bg-[var(--album-surface)] [@media(hover:hover)]:hover:rounded-xl transition-colors duration-150 group ${
                                                                         isPending && navigatingTrackId === tId ? 'opacity-70 pointer-events-none cursor-wait' : 'cursor-pointer'
                                                                     }`}
                                                                     onMouseEnter={() => { if (tId) router.prefetch(`/track/${tId}`); }}
@@ -919,9 +884,9 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                                                                                     youtubeUrl: track.YTURL
                                                                                 })}
                                                                                 className="p-1.5 rounded-lg bg-[var(--album-surface)] text-[var(--album-fg)] border border-[var(--album-border)] shadow-sm transition active:scale-95"
-                                                                                title="Open GrooveLink"
+                                                                                title="Listen on"
                                                                             >
-                                                                                <img src="/in.svg" alt="GrooveLink" className="w-3.5 h-3.5 object-contain" />
+                                                                                <img src="/in.svg" alt="" className="w-3.5 h-3.5 object-contain" />
                                                                             </button>
                                                                             <button
                                                                                 type="button"
@@ -979,8 +944,8 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                                                                                 })}
                                                                                 className="flex items-center gap-2.5 px-3 py-2 text-xs font-semibold hover:bg-white/10 rounded-xl cursor-pointer"
                                                                             >
-                                                                                <img src="/in.svg" alt="GrooveLink" className="w-4 h-4 object-contain" />
-                                                                                <span>Open GrooveLink</span>
+                                                                                <img src="/in.svg" alt="" className="w-4 h-4 object-contain" />
+                                                                                <span>Listen on</span>
                                                                             </DropdownMenuItem>
                                                                             <DropdownMenuItem
                                                                                 onClick={() => setSelectedTrackForGrooveCard({

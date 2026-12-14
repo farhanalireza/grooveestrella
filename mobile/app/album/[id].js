@@ -428,8 +428,11 @@ export default function AlbumDetailScreen() {
         {/* Centered Apple Music Style Hero */}
         <Animated.View entering={FadeInDown.duration(400)} style={styles.heroCenterContainer}>
           {/* Square Album Cover Artwork */}
-          <View style={styles.coverWrapper}>
+          <View style={styles.coverGlow}>
+            <Image blurRadius={26} source={{ uri: coverUrl }} style={styles.glowImage} />
+            <View style={styles.coverWrapper}>
             <Image source={{ uri: coverUrl }} style={styles.coverImage} resizeMode="cover" />
+            </View>
           </View>
 
           {/* Album Title + Explicit [E] Badge */}
@@ -462,23 +465,11 @@ export default function AlbumDetailScreen() {
             ))}
           </View>
 
-          {/* Subtitle: Genre · Year */}
           <Text style={[styles.metaSubtitle, { color: colors.textSecondary }]}>
-            {displayGenre ? `${displayGenre} · ` : ''}{releaseYear}
+            {[releaseYear, displayGenre, formattedRuntime].filter(Boolean).join(' · ')}
           </Text>
 
-          {/* Multi-Disc Info: No. of Discs · Combined Timing */}
-          {discGroups.length > 1 && (
-            <View style={styles.multiDiscRow}>
-              <Ionicons name="disc-outline" size={13} color={colors.accent} />
-              <Text style={[styles.multiDiscText, { color: colors.textSecondary }]}>
-                {discGroups.length} Discs
-                {formattedRuntime ? ` · ${formattedRuntime}` : ''}
-              </Text>
-            </View>
-          )}
-
-          {/* Centered Action Controls Row: Sparkles (GrooveCard) | Open GrooveLink | Bookmark */}
+          {/* Centered Action Controls Row: Sparkles (GrooveCard) | Listen on | Bookmark */}
           <View style={styles.actionRow}>
             {/* Create GrooveCard Button */}
             <TouchableOpacity
@@ -493,7 +484,7 @@ export default function AlbumDetailScreen() {
               <Ionicons name="sparkles" size={19} color="#FFF2DF" />
             </TouchableOpacity>
 
-            {/* Prominent Open GrooveLink Pill Button */}
+            {/* Prominent Listen on Pill Button */}
             <TouchableOpacity
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -504,7 +495,7 @@ export default function AlbumDetailScreen() {
               activeOpacity={0.85}
             >
               <GrooveLogo size={16} color="#17020B" style={{ marginRight: 6 }} />
-              <Text style={styles.grooveLinkPillText}>Open GrooveLink</Text>
+              <Text style={styles.grooveLinkPillText}>Listen on</Text>
               <Ionicons name="chevron-forward" size={14} color="#17020B" style={{ marginLeft: 2 }} />
             </TouchableOpacity>
 
@@ -692,7 +683,7 @@ export default function AlbumDetailScreen() {
                           if (targetId) router.push(`/track/${targetId}`);
                         }}
                         activeOpacity={0.7}
-                        style={[styles.trackRow, { borderBottomColor: 'rgba(255, 255, 255, 0.08)' }]}
+                        style={[styles.trackRow, { borderBottomColor: colors.border }]}
                       >
                         <Text style={[styles.trackPos, { color: colors.textSecondary }]}>
                           {track.trackNumber || track.pos || index + 1}
@@ -795,10 +786,18 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 28,
   },
+  coverGlow: {
+    width: '82%',
+    maxWidth: 340,
+    aspectRatio: 1,
+  },
+  glowImage: {
+    position: 'absolute', left: '-6%', top: '2%', width: '112%', height: '110%',
+    opacity: 0.68, borderRadius: 42,
+  },
   coverWrapper: {
-    width: 230,
-    height: 230,
-    borderRadius: 24,
+    width: '100%', height: '100%',
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: 'rgba(71, 11, 36, 0.4)',
     borderWidth: 1,
@@ -844,7 +843,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
   },
   albumTitleText: {
-    fontSize: 24,
+    fontSize: 28,
     fontWeight: '800',
     fontFamily: FONTS.display,
     textAlign: 'center',
@@ -1111,7 +1110,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 10,
     paddingHorizontal: 4,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   trackPos: {
     width: 24,

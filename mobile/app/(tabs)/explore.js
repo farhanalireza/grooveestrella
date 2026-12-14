@@ -1,16 +1,20 @@
 // app/(tabs)/explore.js
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   TextInput,
   StyleSheet,
   Pressable,
-  FlatList,
-  Keyboard,
+  ScrollView,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { addRecent, chartArtists, chartUrl, genres, historyKey, picks } from '../../src/services/discovery';
+import { StorageService } from '../../src/services/storage';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
@@ -39,96 +43,87 @@ export default function ExploreScreen() {
   const [activeCategory, setActiveCategory] = useState('track');
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
-  const debounceTimer = useRef(null);
+  const router = useRouter();
+  const [genre, setGenre] = useState(false);
+  const [recent, setRecent] = useState([]);
+  const [trending, setTrending] = useState([]);
+  const [failed, setFailed] = useState(false);
 
-  const fetchResults = useCallback(async (query, type) => {
-    const cleanQuery = (query || '').trim();
-    if (!cleanQuery || cleanQuery.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const data = await ApiService.searchCatalog(cleanQuery, type, 20);
-      setResults(data || []);
-    } catch {
-      setResults([]);
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    AsyncStorage.getItem(historyKey).then(raw => {
+      const saved = JSON.parse(raw);
+      if (Array.isArray(saved)) setRecent(saved);
+    }).catch(() => {});
+    fetch(chartUrl).then(res => res.json()).then(data => setTrending(chartArtists(data))).catch(() => {});
   }, []);
 
-  // Initial load or search param change
-  useEffect(() => {
-    if (params.q) {
-      const q = String(params.q);
-      setSearchTerm(q);
-      fetchResults(q, activeCategory);
-    } else {
-      // Clean slate on initial load - do NOT auto-search
-      setResults([]);
-      setLoading(false);
-    }
-  }, [params.q, activeCategory, fetchResults]);
-
-  // Debounced search handler with 600ms latency so user has time to type
-  const handleTextChange = (text) => {
+  function search(text, type, byGenre = false) {
     setSearchTerm(text);
-    if (debounceTimer.current) {
-      clearTimeout(debounceTimer.current);
-    }
+    setActiveCategory(type);
+    setGenre(byGenre);
+  }
 
-    const clean = (text || '').trim();
-    if (clean.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    if (params.q) search(String(params.q), 'track');
+  }, [params.q]);
 
-    setLoading(true);
-    debounceTimer.current = setTimeout(() => {
-      fetchResults(clean, activeCategory);
-    }, 600);
-  };
-
-  const handleCategoryPress = (catId) => {
-    if (catId === activeCategory) return;
-    setActiveCategory(catId);
+  useEffect(() => {
+    const query = searchTerm.trim();
     setResults([]);
-    if (searchTerm.trim().length >= 2) {
-      fetchResults(searchTerm, catId);
-    }
-  };
+    setFailed(false);
+    setLoading(!!query);
+    if (!query) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        let items;
+        if (activeCategory === 'playlist') {
+          const lists = await Promise.all([StorageService.getCustomPlaylists(), StorageService.getSavedPlaylists()]);
+          items = lists.flat().filter(item => (item.name || item.title || '').toLowerCase().includes(query.toLowerCase()));
+        } else {
+          items = await ApiService.searchCatalog(genre ? 'tag:"' + query + '"' : query, activeCategory, 20);
+        }
+        if (active) setResults(items || []);
+      } catch {
+        if (active) setFailed(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }, 180);
+    return () => { active = false; clearTimeout(timer); };
+  }, [activeCategory, searchTerm, genre]);
 
-  const handleClear = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSearchTerm('');
-    setResults([]);
-    setLoading(false);
-  };
+  function saveHistory(list) {
+    setRecent(list);
+    AsyncStorage.setItem(historyKey, JSON.stringify(list)).catch(() => {});
+  }
+
+  function remember(item) {
+    if (!item || activeCategory === 'playlist') return;
+    saveHistory(addRecent(recent, {
+      query: searchTerm.trim(), type: activeCategory, genre,
+      title: item.title || item.name, image: item.image || item.coverArt || item.url,
+    }));
+  }
 
   const renderItem = ({ item }) => {
-    if (activeCategory === 'artist') {
-      return <ArtistCard artist={item} layout="grid" />;
-    }
-    if (activeCategory === 'album') {
-      return <AlbumCard album={item} layout="grid" />;
-    }
-    if (activeCategory === 'playlist') {
-      return <PlaylistCard playlist={item} />;
-    }
-    return <TrackCard track={item} layout="list" />;
+    const onOpen = () => remember(item);
+    if (activeCategory === 'artist') return <ArtistCard artist={item} onOpen={onOpen} layout="grid" />;
+    if (activeCategory === 'album') return <AlbumCard album={item} onOpen={onOpen} layout="grid" />;
+    if (activeCategory === 'playlist') return <PlaylistCard playlist={item} onPress={() => router.push('/playlist/' + item.id)} />;
+    return <TrackCard track={item} onOpen={onOpen} layout="list" />;
   };
 
-  const isGrid = activeCategory === 'album' || activeCategory === 'artist' || activeCategory === 'playlist';
+  const isGrid = activeCategory === 'album' || activeCategory === 'artist';
+  const heading = { color: colors.text, fontSize: 21, fontWeight: '800' };
+  const row = { flexDirection: 'row', flexWrap: 'wrap', gap: 10 };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.bg }]} edges={['top', 'left', 'right']}>
       {/* Search Header */}
       <View style={styles.header}>
         <Animated.View entering={FadeInDown.duration(400)}>
+          <Text style={{ ...heading, fontSize: 34, marginBottom: 12 }}>Explore</Text>
           <GlassCard style={[styles.searchCard, { backgroundColor: colors.cardBg, borderColor: colors.border }]}>
             <View style={styles.searchInner}>
               <Ionicons
@@ -142,12 +137,16 @@ export default function ExploreScreen() {
                 placeholder="Search tracks, artists, albums..."
                 placeholderTextColor={isDark ? 'rgba(255, 242, 223, 0.45)' : 'rgba(84, 30, 48, 0.45)'}
                 value={searchTerm}
-                onChangeText={handleTextChange}
+                onChangeText={text => search(text, activeCategory)}
+                onSubmitEditing={() => remember(results[0])}
                 returnKeyType="search"
                 autoCapitalize="none"
               />
               {searchTerm.length > 0 && (
-                <Pressable onPress={handleClear} style={styles.clearBtn} hitSlop={10}>
+                <Pressable onPress={() => {
+                  Haptics.selectionAsync();
+                  search('', activeCategory);
+                }} style={styles.clearBtn} hitSlop={10}>
                   <Ionicons name="close-circle" size={18} color={colors.textSecondary} />
                 </Pressable>
               )}
@@ -168,65 +167,64 @@ export default function ExploreScreen() {
               label={cat.label}
               icon={cat.icon}
               active={activeCategory === cat.id}
-              onPress={() => handleCategoryPress(cat.id)}
+              onPress={() => search(searchTerm, cat.id, genre && cat.id === activeCategory)}
             />
           ))}
         </Animated.ScrollView>
       </View>
 
       {/* Main Results Body */}
-      {loading ? (
+      {!searchTerm.trim() ? (
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 135, gap: 16 }}>
+          {!!recent.length && <>
+            <View style={{ ...row, justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text style={heading}>Recent searches</Text>
+              <Pressable onPress={() => saveHistory([])} hitSlop={8}><Text style={{ color: colors.accent }}>Clear history</Text></Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              {recent.map(item => <Pressable key={item.type + item.query} onPress={() => search(item.query, item.type, item.genre)}
+                style={{ width: 94, alignItems: 'center', marginRight: 8, gap: 5 }}>
+                <Image source={{ uri: item.image }} style={{ width: 80, height: 80, backgroundColor: colors.surface, borderRadius: item.type === 'artist' ? 40 : 14 }} />
+                <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{item.query}</Text>
+                <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12 }}>{item.title}</Text>
+              </Pressable>)}
+            </ScrollView>
+          </>}
+          <Text style={heading}>{trending.length ? 'Trending artists' : 'Artists to discover'}</Text>
+          <View style={row}>
+            {(trending.length ? trending : picks).map((name, index) => <Pressable key={name}
+              onPress={() => search(name, 'artist')} style={{ ...styles.suggestChip, backgroundColor: colors.surface }}>
+              <Text style={{ color: colors.accent }}>{trending.length ? index + 1 : '✦'}  </Text>
+              <Text style={{ color: colors.text, fontWeight: '600' }}>{name}</Text>
+            </Pressable>)}
+          </View>
+          {!!trending.length && <Text style={{ color: colors.textSecondary, fontSize: 12 }}>From Apple Music’s most played songs in the US</Text>}
+          <Text style={heading}>Explore by genre</Text>
+          <View style={{ ...row, justifyContent: 'space-between' }}>
+            {genres.map(([label, from, to]) => <Pressable key={label} style={{ width: '48%' }} onPress={() => search(label, 'artist', true)}>
+              <LinearGradient colors={[from, to]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ overflow:'hidden', height:94, padding:14, justifyContent:'center', borderRadius:18 }}>
+                <Ionicons name="disc-outline" size={116} color="#ffffff38" style={{ position: 'absolute', bottom: -38, right: -28 }} />
+                <Text style={{ fontWeight:'800', color:'#fff', fontSize:17 }}>{label}</Text>
+              </LinearGradient>
+            </Pressable>)}
+          </View>
+        </ScrollView>
+      ) : loading ? (
         <View style={styles.loaderCenter}>
           <GrooveLoader size={40} text="Searching catalog..." />
         </View>
       ) : results.length === 0 ? (
-        <Animated.View entering={FadeIn.duration(400)} style={styles.emptyCenter}>
-          <Ionicons
-            name={searchTerm ? 'search-outline' : 'compass-outline'}
-            size={48}
-            color={colors.textSecondary}
-            style={{ opacity: 0.4 }}
-          />
-          <Text style={[styles.emptyTitle, { color: colors.text }]}>
-            {searchTerm ? `No ${activeCategory}s found` : 'Search Groove'}
-          </Text>
+        <Animated.View entering={FadeIn.duration(240)} style={styles.emptyCenter}>
+          <Text style={[styles.emptyTitle, { color: colors.text }]}>{failed ? 'Search unavailable' : 'No matches'}</Text>
           <Text style={[styles.emptyDesc, { color: colors.textSecondary }]}>
-            {searchTerm
-              ? `We couldn't find any results matching "${searchTerm}". Try another query.`
-              : 'Search songs, albums, and artists across the decentralized music index.'}
+            {activeCategory === 'playlist' ? 'Search your saved and custom playlists.' : 'Try another search or category.'}
           </Text>
-
-          {!searchTerm && (
-            <View style={styles.suggestSection}>
-              <Text style={[styles.suggestTitle, { color: colors.textMuted }]}>POPULAR SEARCHES</Text>
-              <View style={styles.suggestRow}>
-                {['Pink Floyd', 'David Bowie', 'The Beatles', 'Queen', 'Michael Jackson', 'Led Zeppelin'].map((item) => (
-                  <Pressable
-                    key={item}
-                    style={[
-                      styles.suggestChip,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : colors.cardBg,
-                        borderColor: colors.border,
-                      },
-                    ]}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      setSearchTerm(item);
-                      fetchResults(item, activeCategory);
-                    }}
-                  >
-                    <Ionicons name="trending-up" size={13} color={colors.accent} style={{ marginRight: 6 }} />
-                    <Text style={[styles.suggestChipText, { color: colors.text }]}>{item}</Text>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          )}
         </Animated.View>
       ) : (
-        <FlatList
-          key={isGrid ? 'grid-2' : 'list-1'}
+        <Animated.FlatList
+          entering={FadeIn.duration(240)}
+          keyboardShouldPersistTaps="handled"
+          key={activeCategory}
           data={results}
           keyExtractor={(item, index) => item.id || `res-${index}`}
           numColumns={isGrid ? 2 : 1}
@@ -253,8 +251,9 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   searchCard: {
-    borderRadius: 18,
+    borderRadius: 36,
     marginBottom: 12,
+    elevation: 5,
   },
   searchInner: {
     flexDirection: 'row',
@@ -267,7 +266,7 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 16,
     fontFamily: FONTS.bodyMedium,
     fontWeight: '500',
     paddingVertical: 10,

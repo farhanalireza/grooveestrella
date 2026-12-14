@@ -1,70 +1,54 @@
-// src/hooks/useDebouncedSearch.js
-import { useEffect, useMemo, useRef, useCallback } from "react";
-import debounce from "lodash.debounce";
-import { API_BASE_URL } from "../lib/apiClient";
+import { useEffect, useState } from 'react';
+import { API_BASE_URL } from '../lib/apiClient';
 
-const useDebouncedSearch = (searchTerm, searchType, setLoading, setResults) => {
-  const abortControllerRef = useRef(null);
+export default function useDebouncedSearch(term, type, genre, router) {
+  const query = term.trim();
+  const key = JSON.stringify([query, type, genre]);
+  const [cache, setCache] = useState({});
+  const result = cache[key];
+  const cached = !!result && !result.error && type !== 'playlist';
 
-  const performSearch = useCallback(async (query, type) => {
-    if (!query || !query.trim()) {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-      setResults([]);
-      setLoading(false);
-      return;
-    }
-
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const controller = new AbortController();
-    abortControllerRef.current = controller;
-
-    try {
-      setLoading(true);
-      const res = await fetch(
-        `${API_BASE_URL}/search?q=${encodeURIComponent(query.trim())}&type=${type || 'track'}&limit=20`,
-        { signal: controller.signal }
-      );
-      if (!res.ok) throw new Error(`Search error ${res.status}`);
-      const data = await res.json();
-      if (!controller.signal.aborted) {
-        setResults(data.results || []);
-      }
-    } catch (err) {
-      if (err?.name === 'AbortError') return;
-      console.error("Search failed:", err);
-      if (!controller.signal.aborted) {
-        setResults([]);
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setLoading(false);
-      }
-    }
-  }, [setLoading, setResults]);
-
-  // Immediate search on load if query exists (e.g. from URL query parameters)
   useEffect(() => {
-    if (searchTerm && searchTerm.trim() !== "") {
-      performSearch(searchTerm, searchType);
-    }
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
+    if (!query || cached) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const timer = setTimeout(async () => {
+      try {
+        if (/^https?:\/\//i.test(query)) {
+          const conversion = await fetch('/api/convert', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: query }), signal,
+          });
+          const data = await conversion.json();
+          if (data.success && data.redirectUrl && !signal.aborted) {
+            router.push(data.redirectUrl);
+            return;
+          }
+        }
+        let items;
+        if (type === 'playlist') {
+          items = ['customPlaylists', 'savedPlaylists'].flatMap(name => JSON.parse(localStorage.getItem(name) || '[]'))
+            .filter(item => (item.title || item.name || '').toLowerCase().includes(query.toLowerCase()))
+            .map(item => ({ ...item, type, title: item.title || item.name, url: item.image || item.url }));
+        } else {
+          const params = new URLSearchParams({ q: genre ? 'tag:"' + query + '"' : query, type, limit: '20' });
+          const res = await fetch(API_BASE_URL + '/search?' + params, { signal });
+          if (!res.ok) throw new Error('Catalog unavailable');
+          items = (await res.json()).results || [];
+        }
+        if (!signal.aborted) setCache(previous => ({
+          ...Object.fromEntries(Object.entries(previous).slice(-11)), [key]: { items },
+        }));
+      } catch {
+        if (!signal.aborted) setCache(previous => ({ ...previous, [key]: { items: [], error: true } }));
       }
-    };
-  }, []);
+    }, 180);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query, type, genre, key, router, cached]);
 
-  const debouncedSearch = useMemo(() => {
-    return debounce(async (query, type) => {
-      await performSearch(query, type);
-    }, 200);
-  }, [performSearch]);
-
-  return debouncedSearch;
-};
-
-export default useDebouncedSearch;
+  return {
+    searchResults: result?.items || [],
+    loading: !!query && !result,
+    failed: result?.error,
+  };
+}

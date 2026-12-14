@@ -15,6 +15,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export default function AlbumCard({
   album,
   onRemove,
+  onOpen,
   showRemove = false,
   layout = 'grid', // 'grid' | 'list'
 }) {
@@ -54,6 +55,7 @@ export default function AlbumCard({
   const handleCardPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id) {
+      onOpen?.();
       router.push(`/album/${encodeURIComponent(id)}`);
     }
   };

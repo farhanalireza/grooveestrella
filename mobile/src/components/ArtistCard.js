@@ -15,6 +15,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export default function ArtistCard({
   artist,
   onRemove,
+  onOpen,
   showRemove = false,
   layout = 'grid', // 'grid' | 'list'
 }) {
@@ -51,6 +52,7 @@ export default function ArtistCard({
   const handleCardPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id) {
+      onOpen?.();
       router.push(`/artist/${encodeURIComponent(id)}`);
     }
   };

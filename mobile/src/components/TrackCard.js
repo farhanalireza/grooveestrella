@@ -15,6 +15,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export default function TrackCard({
   track,
   onRemove,
+  onOpen,
   showRemove = false,
   layout = 'list', // 'list' | 'grid'
 }) {
@@ -53,6 +54,7 @@ export default function TrackCard({
   const handleCardPress = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     if (id) {
+      onOpen?.();
       router.push(`/track/${encodeURIComponent(id)}`);
     }
   };

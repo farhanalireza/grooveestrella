@@ -261,7 +261,7 @@ export default function GrooveLinkModal({
               )}
               <View style={styles.headerTextCol}>
                 <View style={styles.badgeRow}>
-                  <Text style={[styles.badgeText, { color: colors.accent }]}>GROOVELINK ROUTER</Text>
+                  <Text style={[styles.badgeText, { color: colors.accent }]}>LISTEN ON</Text>
                 </View>
                 <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>
                   {effectiveTitle}
@@ -279,7 +279,7 @@ export default function GrooveLinkModal({
 
           {/* Subtitle guidance */}
           <View style={[styles.subBar, { backgroundColor: colors.surfaceHighlight }]}>
-            <Text style={[styles.subText, { color: colors.textSecondary }]}>Select platform to open this {effectiveType}:</Text>
+            <Text style={[styles.subText, { color: colors.textSecondary }]}>Choose a platform for this {effectiveType}</Text>
           </View>
 
           {/* Scrollable Platform List */}
