@@ -1,14 +1,13 @@
 // src/app/account/page.jsx
 "use client";
 
-import React, { useEffect, useState, useMemo, Suspense } from "react";
+import { MusicDNA, ProfileCover } from "@/Components/ListeningProfile";
+import React, { useEffect, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   User,
-  Star,
   BookOpen,
-  Calendar,
   Disc,
   ArrowRight,
   Sparkles,
@@ -16,17 +15,11 @@ import {
   Check,
   X,
   Share2,
-  Globe,
   Settings,
   LogOut,
   LogIn,
   Music,
-  Heart,
-  ListMusic,
-  Users,
-  UserCheck,
   Plus,
-  Trash2,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { generateRandomName, getOrSetUserName } from "@/lib/nameGenerator";
@@ -37,7 +30,6 @@ import UserAvatarIcon, {
 } from "@/Components/UserAvatarIcon";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { useTheme } from "@/contexts/ThemeContext";
 import MusicDiaryEntries from "@/Components/MusicDiaryEntries";
 import FollowersListModal from "@/Components/FollowersListModal";
 import DiscLoader from "@/Components/DiscLoader";
@@ -47,15 +39,14 @@ import UserProfileBadge, {
 } from "@/Components/UserProfileBadge";
 
 const ACCOUNT_TABS = [
-  { id: "journal", label: "Music Journal", icon: BookOpen },
-  { id: "saved", label: "Saved Collection", icon: Music },
   { id: "about", label: "Overview", icon: User },
+  { id: "journal", label: "Journal", icon: BookOpen },
+  { id: "saved", label: "Library", icon: Music },
 ];
 
 function AccountDashboardContent() {
   const router = useRouter();
   const { user, profile: authProfile, signOut, updateProfile, isConfigured, loading: authLoading } = useSupabaseAuth();
-  const { theme, isDark } = useTheme();
 
   // Redirect if not logged in
   useEffect(() => {
@@ -65,7 +56,7 @@ function AccountDashboardContent() {
   }, [user, authLoading, isConfigured, router]);
 
   // Active section tab: 'journal' | 'saved' | 'about' | 'curator'
-  const [activeAccountTab, setActiveAccountTab] = useState("journal");
+  const [activeAccountTab, setActiveAccountTab] = useState("about");
 
   // Profile identity
   const [userName, setUserName] = useState("");
@@ -88,11 +79,23 @@ function AccountDashboardContent() {
 
   // Collection & Diary Logs
   const [journalLogs, setJournalLogs] = useState([]);
-  const [savedCounts, setSavedCounts] = useState({ songs: 0, albums: 0, artists: 0, playlists: 0 });
   const [savedAlbums, setSavedAlbums] = useState([]);
   const [savedTracks, setSavedTracks] = useState([]);
   const [savedArtists, setSavedArtists] = useState([]);
-  const [savedCollectionFilter, setSavedCollectionFilter] = useState("albums"); // 'albums' | 'tracks' | 'artists'
+  const [savedPlaylists, setSavedPlaylists] = useState([]);
+  const [pins, setPins] = useState([]);
+  const pinKey = "groove_spotlight_" + (user?.id || "local");
+  const collections = { songs: savedTracks, albums: savedAlbums, artists: savedArtists, playlists: savedPlaylists };
+  const savedTotal = Object.values(collections).reduce((n, list) => n + list.length, 0);
+  const coverItems = [...savedArtists, ...savedAlbums, ...journalLogs, ...savedTracks];
+  const featured = pins.map(id => coverItems.find(item => item.id === id)).filter(Boolean);
+
+  function togglePin(id) {
+    const updated = pins.includes(id) ? pins.filter(pin => pin !== id) : [id, ...pins];
+    setPins(updated);
+    try { localStorage.setItem(pinKey, JSON.stringify(updated)); }
+    catch { toast.error("Could not save featured items on this device."); }
+  }
 
   // Social & Follows
   const [copiedLink, setCopiedLink] = useState(false);
@@ -134,12 +137,8 @@ function AccountDashboardContent() {
       const albums = JSON.parse(localStorage.getItem("savedAlbums") || "[]");
       const artists = JSON.parse(localStorage.getItem("savedArtists") || "[]");
       const playlists = JSON.parse(localStorage.getItem("customPlaylists") || "[]");
-      setSavedCounts({
-        songs: songs.length,
-        albums: albums.length,
-        artists: artists.length,
-        playlists: playlists.length,
-      });
+      setSavedPlaylists([...playlists, ...JSON.parse(localStorage.getItem("savedPlaylists") || "[]")]);
+      setPins(JSON.parse(localStorage.getItem(pinKey) || "[]"));
       setSavedAlbums(albums);
       setSavedTracks(songs);
       setSavedArtists(artists);
@@ -154,7 +153,7 @@ function AccountDashboardContent() {
       }
       setFavoriteGenres(genres);
     } catch (_) {}
-  }, [authProfile]);
+  }, [authProfile, pinKey]);
 
   // Fetch Journal Logs
   const loadJournalLogs = async () => {
@@ -313,8 +312,9 @@ function AccountDashboardContent() {
 
   return (
     <div className="min-h-screen text-[var(--theme-fg)] py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-6 font-sans pb-36">
+      <ProfileCover name={userName} items={[...featured, ...coverItems]} />
       {/* 1. EDITORIAL PROFILE HERO - Open layout, NO centered card */}
-      <div className="relative pt-2 pb-6 border-b border-[var(--theme-border)]/50">
+      <div className="relative px-2 pb-4 border-b border-[var(--theme-border)]/50">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
           {/* Left: Avatar + Identity */}
           <div className="flex items-start gap-4 sm:gap-6 min-w-0">
@@ -390,7 +390,7 @@ function AccountDashboardContent() {
                 <span>·</span>
                 <span>
                   <strong className="text-[var(--theme-fg)] font-black text-sm">
-                    {savedCounts.songs + savedCounts.albums + savedCounts.artists}
+                    {savedTotal}
                   </strong> Saved
                 </span>
               </div>
@@ -623,20 +623,21 @@ function AccountDashboardContent() {
             tab.id === "journal"
               ? journalLogs.length
               : tab.id === "saved"
-              ? savedCounts.songs + savedCounts.albums + savedCounts.artists
+              ? savedTotal
               : undefined;
 
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveAccountTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors cursor-pointer select-none whitespace-nowrap ${
+              aria-pressed={isActive}
+              onClick={() => tab.id === "saved" ? router.push("/library") : setActiveAccountTab(tab.id)}
+              className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer select-none whitespace-nowrap ${
                 isActive
                   ? "border-[var(--theme-accent)] text-[var(--theme-fg)]"
                   : "border-transparent text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
               }`}
             >
-              <tab.icon size={16} />
+              <tab.icon className="hidden sm:block" size={16} />
               <span>{tab.label}</span>
               {count !== undefined && (
                 <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--theme-surface)] text-[var(--theme-muted)] font-mono">
@@ -650,7 +651,7 @@ function AccountDashboardContent() {
         {authProfile?.is_admin && (
           <button
             onClick={() => setActiveAccountTab("curator")}
-            className={`flex items-center gap-2 px-4 py-3 text-sm font-bold border-b-2 transition-colors cursor-pointer select-none whitespace-nowrap ${
+            className={`flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-3 text-xs sm:text-sm font-bold border-b-2 transition-colors cursor-pointer select-none whitespace-nowrap ${
               activeAccountTab === "curator"
                 ? "border-red-500 text-red-400"
                 : "border-transparent text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
@@ -707,153 +708,9 @@ function AccountDashboardContent() {
         </div>
       )}
 
-      {/* 4. TAB 2: SAVED COLLECTION */}
-      {activeAccountTab === "saved" && (
-        <div className="space-y-4 pt-2">
-          {/* Sub-Filters: Albums / Tracks / Artists */}
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <div className="flex items-center gap-2">
-              {[
-                { id: "albums", label: "Albums", count: savedAlbums.length },
-                { id: "tracks", label: "Songs", count: savedTracks.length },
-                { id: "artists", label: "Artists", count: savedArtists.length },
-              ].map((sub) => (
-                <button
-                  key={sub.id}
-                  onClick={() => setSavedCollectionFilter(sub.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer flex items-center gap-1.5 ${
-                    savedCollectionFilter === sub.id
-                      ? "bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-sm"
-                      : "bg-[var(--theme-surface)] text-[var(--theme-muted)] hover:text-[var(--theme-fg)] border border-[var(--theme-border)]"
-                  }`}
-                >
-                  <span>{sub.label}</span>
-                  <span className="opacity-75 font-mono">{sub.count}</span>
-                </button>
-              ))}
-            </div>
-
-            <Link
-              href="/library"
-              className="text-xs font-bold text-[var(--theme-accent)] hover:underline flex items-center gap-1"
-            >
-              <span>View Full Library</span>
-              <ArrowRight size={13} />
-            </Link>
-          </div>
-
-          {/* Grid Render of Saved Items */}
-          {savedCollectionFilter === "albums" && (
-            savedAlbums.length === 0 ? (
-              <div className="py-16 text-center text-[var(--theme-muted)] text-xs">
-                No saved albums yet. Save albums from detail pages!
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                {savedAlbums.map((album) => (
-                  <Link
-                    key={album.id}
-                    href={`/album/${album.id}`}
-                    className="group space-y-2 block"
-                  >
-                    <div className="aspect-square rounded-2xl overflow-hidden bg-black/40 border border-[var(--theme-border)] group-hover:border-[var(--theme-accent)] transition shadow-sm">
-                      <img
-                        src={album.cover || album.image || "https://placehold.co/400x400/17020B/E8A87C?text=Album"}
-                        alt={album.title || album.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => { e.currentTarget.src = "https://placehold.co/400x400/17020B/E8A87C?text=Album"; }}
-                      />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="text-xs font-bold text-[var(--theme-fg)] truncate group-hover:text-[var(--theme-accent)] transition-colors">
-                        {album.title || album.name}
-                      </h4>
-                      <p className="text-[11px] text-[var(--theme-muted)] truncate">
-                        {album.artist || album.subtitle || "Album"}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )
-          )}
-
-          {savedCollectionFilter === "tracks" && (
-            savedTracks.length === 0 ? (
-              <div className="py-16 text-center text-[var(--theme-muted)] text-xs">
-                No saved songs yet. Save tracks from player or tracklists!
-              </div>
-            ) : (
-              <div className="divide-y divide-[var(--theme-border)]/40">
-                {savedTracks.map((track) => (
-                  <div key={track.id} className="py-2.5 flex items-center justify-between gap-3 group">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-xl overflow-hidden bg-black/40 shrink-0 border border-white/10">
-                        <img
-                          src={track.cover || track.image || "https://placehold.co/100x100/17020B/E8A87C?text=Track"}
-                          alt={track.title || track.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <Link
-                          href={`/track/${track.id}`}
-                          className="text-xs font-bold text-[var(--theme-fg)] truncate hover:text-[var(--theme-accent)] block"
-                        >
-                          {track.title || track.name}
-                        </Link>
-                        <p className="text-[11px] text-[var(--theme-muted)] truncate">
-                          {track.artist || track.subtitle}
-                        </p>
-                      </div>
-                    </div>
-                    <Link
-                      href={`/track/${track.id}`}
-                      className="text-xs text-[var(--theme-muted)] hover:text-[var(--theme-fg)] p-2"
-                    >
-                      <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                ))}
-              </div>
-            )
-          )}
-
-          {savedCollectionFilter === "artists" && (
-            savedArtists.length === 0 ? (
-              <div className="py-16 text-center text-[var(--theme-muted)] text-xs">
-                No saved artists yet.
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-4">
-                {savedArtists.map((artist) => (
-                  <Link
-                    key={artist.id}
-                    href={`/artist/${artist.id}`}
-                    className="group text-center space-y-2 block"
-                  >
-                    <div className="aspect-square rounded-full overflow-hidden bg-black/40 border border-[var(--theme-border)] group-hover:border-[var(--theme-accent)] transition shadow-sm mx-auto">
-                      <img
-                        src={artist.cover || artist.image || "https://placehold.co/400x400/17020B/E8A87C?text=Artist"}
-                        alt={artist.name || artist.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        onError={(e) => { e.currentTarget.src = "https://placehold.co/400x400/17020B/E8A87C?text=Artist"; }}
-                      />
-                    </div>
-                    <h4 className="text-xs font-bold text-[var(--theme-fg)] truncate group-hover:text-[var(--theme-accent)] transition-colors">
-                      {artist.name || artist.title}
-                    </h4>
-                  </Link>
-                ))}
-              </div>
-            )
-          )}
-        </div>
-      )}
-
-      {/* 5. TAB 3: OVERVIEW & TASTE */}
       {activeAccountTab === "about" && (
         <div className="space-y-6 pt-2">
+          <MusicDNA name={userName} collections={collections} genres={favoriteGenres} entries={journalLogs} pins={pins} onPin={togglePin} />
           {/* Favorite Genres */}
           <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-5 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">

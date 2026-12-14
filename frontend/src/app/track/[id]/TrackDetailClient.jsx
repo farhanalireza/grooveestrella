@@ -102,6 +102,7 @@ export default function TrackDetailClient({ id, initialData }) {
             const trackUri = track.uri || track.trackURI || `musicbrainz:track:${id}`;
 
             const newTrack = {
+                genres: track.genres || track.genre || track.primaryGenre || [],
                 title: trackName,
                 name: trackName,
                 artist: trackArtists,

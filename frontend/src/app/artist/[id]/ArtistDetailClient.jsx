@@ -121,6 +121,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
             toast.info(`"${artist?.name || 'Artist'}" removed from library.`);
         } else if (artist) {
             const newArtist = {
+                genres: artist.genres || artist.genre || artist.primaryGenre || [],
                 id: artist.id || id,
                 title: artist.name,
                 name: artist.name,

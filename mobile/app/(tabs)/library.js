@@ -1,5 +1,5 @@
 // app/(tabs)/library.js
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -22,7 +22,7 @@ import { COLORS, FONTS } from '../../src/constants/theme';
 import { useTheme } from '../../src/context/ThemeContext';
 import { StorageService } from '../../src/services/storage';
 import GlassCard from '../../src/components/GlassCard';
-import LiquidPill from '../../src/components/LiquidPill';
+import { CollectionTile } from '../../src/components/ListeningProfile';
 import TrackCard from '../../src/components/TrackCard';
 import AlbumCard from '../../src/components/AlbumCard';
 import ArtistCard from '../../src/components/ArtistCard';
@@ -69,9 +69,9 @@ export default function LibraryScreen() {
     setCustomPlaylists(customPl);
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadData();
-  }, [loadData]);
+  }, [loadData]));
 
   const handleCreatePlaylist = async () => {
     if (!newPlName.trim()) {
@@ -113,82 +113,19 @@ export default function LibraryScreen() {
 
   const renderHeader = () => (
     <View>
-      {/* Title */}
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.titleRow}>
-        <View
-          style={[
-            styles.iconBadge,
-            {
-              backgroundColor: isDark ? 'rgba(232, 168, 124, 0.15)' : 'rgba(154, 74, 47, 0.12)',
-              borderColor: isDark ? 'rgba(232, 168, 124, 0.3)' : 'rgba(154, 74, 47, 0.25)',
-            },
-          ]}
-        >
-          <Ionicons name="folder-open" size={20} color={colors.accent} />
-        </View>
-        <Text style={[styles.titleText, { color: colors.text }]}>Your Library Collection</Text>
+      <Animated.View entering={FadeInDown.duration(350)} style={styles.titleRow}>
+        <Text style={[styles.titleText, { color: colors.text, flex: 1 }]}>Library</Text>
+        <Pressable onPress={() => router.navigate('/account')} hitSlop={10}>
+          <Text style={{ color: colors.accent, fontWeight: '700' }}>My profile ↗</Text>
+        </Pressable>
       </Animated.View>
-
-      {/* Stats Grid (4 Cards) */}
-      <Animated.View entering={FadeInDown.duration(450).delay(100)} style={styles.statsGrid}>
-        <GlassCard style={styles.statCard}>
-          <View style={styles.statTop}>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>TRACKS</Text>
-            <Ionicons name="musical-notes" size={14} color={colors.accent} />
-          </View>
-          <Text style={[styles.statNumber, { color: colors.text }]}>{songs.length}</Text>
-        </GlassCard>
-
-        <GlassCard style={styles.statCard}>
-          <View style={styles.statTop}>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ALBUMS</Text>
-            <Ionicons name="disc" size={14} color={colors.accent} />
-          </View>
-          <Text style={[styles.statNumber, { color: colors.text }]}>{albums.length}</Text>
-        </GlassCard>
-
-        <GlassCard style={styles.statCard}>
-          <View style={styles.statTop}>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ARTISTS</Text>
-            <Ionicons name="people" size={14} color="#34D399" />
-          </View>
-          <Text style={[styles.statNumber, { color: colors.text }]}>{artists.length}</Text>
-        </GlassCard>
-
-        <GlassCard style={styles.statCard}>
-          <View style={styles.statTop}>
-            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>PLAYLISTS</Text>
-            <Ionicons name="list" size={14} color="#FBBF24" />
-          </View>
-          <Text style={[styles.statNumber, { color: colors.text }]}>{allPlaylists.length}</Text>
-        </GlassCard>
-      </Animated.View>
-
-      {/* Tab Pills */}
-      <Animated.ScrollView
-        entering={FadeInDown.duration(450).delay(200)}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabsRow}
-      >
-        {TABS.map((tab) => {
-          let count = songs.length;
-          if (tab.id === 'albums') count = albums.length;
-          if (tab.id === 'artists') count = artists.length;
-          if (tab.id === 'playlists') count = allPlaylists.length;
-
-          return (
-            <LiquidPill
-              key={tab.id}
-              label={tab.label}
-              icon={tab.icon}
-              count={count}
-              active={activeTab === tab.id}
-              onPress={() => setActiveTab(tab.id)}
-            />
-          );
-        })}
-      </Animated.ScrollView>
+      <View style={styles.collections}>
+        {TABS.map(tab => (
+          <CollectionTile key={tab.id} tab={tab} active={activeTab === tab.id}
+            items={{ songs, albums, artists, playlists: allPlaylists }[tab.id]}
+            onPress={() => setActiveTab(tab.id)} />
+        ))}
+      </View>
 
       {/* Playlists Create & Import Button Bar */}
       {activeTab === 'playlists' && (
@@ -451,56 +388,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 16,
   },
-  iconBadge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(232, 168, 124, 0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(232, 168, 124, 0.3)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
   titleText: {
     fontSize: 22,
     fontWeight: '800',
     fontFamily: FONTS.display,
     color: COLORS.text,
   },
-  statsGrid: {
+  collections: {
     flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 16,
-  },
-  statTop: {
-    flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  statLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    fontFamily: FONTS.display,
-    color: COLORS.textSecondary,
-    letterSpacing: 0.8,
-  },
-  statNumber: {
-    fontSize: 20,
-    fontWeight: '900',
-    fontFamily: FONTS.display,
-    color: COLORS.text,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    paddingVertical: 4,
-    marginBottom: 14,
+    rowGap: 10,
+    marginBottom: 20,
   },
   createPlBar: {
     flexDirection: 'row',

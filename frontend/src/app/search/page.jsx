@@ -44,6 +44,7 @@ export default function SearchPage() {
             const params = new URLSearchParams(window.location.search);
             const query = params.get("q") || "";
             const type = params.get("type") || "track";
+            if (!query && ["artist", "album"].includes(type)) setSearchType(type);
             if (query) {
                 if (query.startsWith("http://") || query.startsWith("https://")) {
                     setLoading(true);
@@ -106,7 +107,7 @@ export default function SearchPage() {
         <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-6 pb-36 md:pl-10 md:pr-10 lg:pl-32 lg:pr-32 pt-12 transition-colors duration-300">
             {/* Header / Search Controls */}
             <div className="mb-6">
-                <SearchComp initialQuery={searchTerm} handleChange={handleSearchChange} />
+                <SearchComp searchType={searchType} initialQuery={searchTerm} handleChange={handleSearchChange} />
             </div>
 
             {/* Prompt helper */}

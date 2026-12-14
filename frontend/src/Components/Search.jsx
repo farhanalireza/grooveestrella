@@ -5,9 +5,8 @@ import React, { useState, useEffect } from "react";
 import { Search, X, Music, Users, Disc, ListMusic, UserRound } from "lucide-react";
 import { motion } from "framer-motion";
 
-const SearchComp = ({ initialQuery = "", handleChange }) => {
+const SearchComp = ({ initialQuery = "", searchType = "track", handleChange }) => {
     const [searchQuery, setSearchQuery] = useState(initialQuery);
-    const [searchType, setSearchType] = useState("track");
 
     useEffect(() => {
         setSearchQuery(initialQuery);
@@ -25,7 +24,6 @@ const SearchComp = ({ initialQuery = "", handleChange }) => {
     };
 
     const handleTypeChange = (type) => {
-        setSearchType(type);
         handleChange(searchQuery, type);
     };
 
@@ -77,6 +75,7 @@ const SearchComp = ({ initialQuery = "", handleChange }) => {
                         const isActive = searchType === cat.id;
                         return (
                             <motion.button
+                                aria-pressed={isActive}
                                 key={cat.id}
                                 whileTap={{ scale: 0.94 }}
                                 onClick={() => handleTypeChange(cat.id)}

@@ -1,5 +1,5 @@
 // app/(tabs)/account.js
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,29 +8,23 @@ import {
   Pressable,
   TextInput,
   Share,
-  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
-import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { COLORS, AVAILABLE_GENRES, FONTS } from '../../src/constants/theme';
 import { useTheme } from '../../src/context/ThemeContext';
 import { StorageService, generateRandomName } from '../../src/services/storage';
 import GlassCard from '../../src/components/GlassCard';
 import LiquidPill from '../../src/components/LiquidPill';
-import TrackCard from '../../src/components/TrackCard';
-import AlbumCard from '../../src/components/AlbumCard';
-import ArtistCard from '../../src/components/ArtistCard';
-import PlaylistCard from '../../src/components/PlaylistCard';
+import { useFocusEffect } from 'expo-router';
+import { PersonalCover, ListeningProfile, useSpotlight } from '../../src/components/ListeningProfile';
 
 const TABS = [
-  { id: 'tracks', label: 'Tracks', icon: 'musical-notes' },
-  { id: 'albums', label: 'Albums', icon: 'disc' },
-  { id: 'artists', label: 'Artists', icon: 'people' },
-  { id: 'playlists', label: 'Playlists', icon: 'list' },
+  { id: 'overview', label: 'Overview', icon: 'pulse' },
   { id: 'reviews', label: 'Reviews', icon: 'chatbubbles' },
   { id: 'taste', label: 'Music Taste', icon: 'sparkles' },
 ];
@@ -40,7 +34,7 @@ export default function AccountScreen() {
   const [userName, setUserName] = useState('');
   const [isEditingName, setIsEditingName] = useState(false);
   const [tempName, setTempName] = useState('');
-  const [activeTab, setActiveTab] = useState('tracks');
+  const [activeTab, setActiveTab] = useState('overview');
 
   const [savedSongs, setSavedSongs] = useState([]);
   const [savedAlbums, setSavedAlbums] = useState([]);
@@ -48,6 +42,8 @@ export default function AccountScreen() {
   const [savedPlaylists, setSavedPlaylists] = useState([]);
   const [favoriteGenres, setFavoriteGenres] = useState([]);
   const [userReviews, setUserReviews] = useState([]);
+
+  const spotlight = useSpotlight(savedArtists, savedAlbums);
 
   const loadUserData = useCallback(async () => {
     const [name, genres, songs, albums, artists, playlists, custom, reviews] = await Promise.all([
@@ -71,9 +67,9 @@ export default function AccountScreen() {
     setUserReviews(reviews);
   }, []);
 
-  useEffect(() => {
+  useFocusEffect(useCallback(() => {
     loadUserData();
-  }, [loadUserData]);
+  }, [loadUserData]));
 
   const handleRollName = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -152,7 +148,7 @@ export default function AccountScreen() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
-        {/* Profile Card */}
+        <PersonalCover name={userName} items={[...spotlight.featured, ...savedArtists, ...savedAlbums, ...savedSongs]} />
         <Animated.View entering={FadeInDown.duration(450)}>
           <GlassCard elevated style={styles.profileCard}>
             <View style={styles.profileHeader}>
@@ -295,41 +291,6 @@ export default function AccountScreen() {
           </GlassCard>
         </Animated.View>
 
-        {/* Stats Grid: 4 Cards */}
-        <Animated.View entering={FadeInDown.duration(500).delay(100)} style={styles.statsGrid}>
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statTop}>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>TRACKS</Text>
-              <Ionicons name="musical-notes" size={15} color={colors.accent} />
-            </View>
-            <Text style={[styles.statNumber, { color: colors.text }]}>{savedSongs.length}</Text>
-          </GlassCard>
-
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statTop}>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ALBUMS</Text>
-              <Ionicons name="disc" size={15} color={colors.accent} />
-            </View>
-            <Text style={[styles.statNumber, { color: colors.text }]}>{savedAlbums.length}</Text>
-          </GlassCard>
-
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statTop}>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ARTISTS</Text>
-              <Ionicons name="people" size={15} color="#34D399" />
-            </View>
-            <Text style={[styles.statNumber, { color: colors.text }]}>{savedArtists.length}</Text>
-          </GlassCard>
-
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statTop}>
-              <Text style={[styles.statLabel, { color: colors.textSecondary }]}>REVIEWS</Text>
-              <Ionicons name="chatbubbles" size={15} color="#FBBF24" />
-            </View>
-            <Text style={[styles.statNumber, { color: colors.text }]}>{userReviews.length}</Text>
-          </GlassCard>
-        </Animated.View>
-
         {/* Tab Navigation Horizontal Scroll */}
         <Animated.ScrollView
           entering={FadeInDown.duration(500).delay(200)}
@@ -341,6 +302,7 @@ export default function AccountScreen() {
             <LiquidPill
               key={tab.id}
               label={tab.label}
+              count={tab.id === 'reviews' ? userReviews.length : undefined}
               icon={tab.icon}
               active={activeTab === tab.id}
               onPress={() => {
@@ -352,102 +314,10 @@ export default function AccountScreen() {
 
         {/* Tab Content Display */}
         <View style={styles.tabContentArea}>
-          {activeTab === 'tracks' && (
-            <View>
-              {savedSongs.length === 0 ? (
-                <View style={styles.emptyTab}>
-                  <Ionicons name="musical-notes-outline" size={40} color={colors.textSecondary} style={{ opacity: 0.4 }} />
-                  <Text style={[styles.emptyTabText, { color: colors.text }]}>No saved songs yet</Text>
-                  <Text style={[styles.emptyTabSub, { color: colors.textSecondary }]}>Bookmark tracks from the search or track page</Text>
-                </View>
-              ) : (
-                savedSongs.map((track) => (
-                  <TrackCard
-                    key={track.id || track.trackId}
-                    track={track}
-                    showRemove
-                    onRemove={async (id) => {
-                      await StorageService.removeSavedSong(id);
-                      setSavedSongs((prev) => prev.filter((s) => s.id !== id && s.trackId !== id));
-                    }}
-                  />
-                ))
-              )}
-            </View>
+          {activeTab === 'overview' && (
+            <ListeningProfile name={userName} genres={favoriteGenres} spotlight={spotlight}
+              collections={{ Songs: savedSongs, Albums: savedAlbums, Artists: savedArtists, Playlists: savedPlaylists }} />
           )}
-
-          {activeTab === 'albums' && (
-            <View>
-              {savedAlbums.length === 0 ? (
-                <View style={styles.emptyTab}>
-                  <Ionicons name="disc-outline" size={40} color={colors.textSecondary} style={{ opacity: 0.4 }} />
-                  <Text style={[styles.emptyTabText, { color: colors.text }]}>No saved albums yet</Text>
-                </View>
-              ) : (
-                <View style={styles.gridRow}>
-                  {savedAlbums.map((album) => (
-                    <AlbumCard
-                      key={album.id}
-                      album={album}
-                      layout="grid"
-                      showRemove
-                      onRemove={async (id) => {
-                        await StorageService.removeSavedAlbum(id);
-                        setSavedAlbums((prev) => prev.filter((a) => a.id !== id));
-                      }}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-
-          {activeTab === 'artists' && (
-            <View>
-              {savedArtists.length === 0 ? (
-                <View style={styles.emptyTab}>
-                  <Ionicons name="people-outline" size={40} color={colors.textSecondary} style={{ opacity: 0.4 }} />
-                  <Text style={[styles.emptyTabText, { color: colors.text }]}>No followed artists</Text>
-                </View>
-              ) : (
-                <View style={styles.gridRow}>
-                  {savedArtists.map((artist) => (
-                    <ArtistCard
-                      key={artist.id}
-                      artist={artist}
-                      layout="grid"
-                      showRemove
-                      onRemove={async (id) => {
-                        await StorageService.removeSavedArtist(id);
-                        setSavedArtists((prev) => prev.filter((a) => a.id !== id));
-                      }}
-                    />
-                  ))}
-                </View>
-              )}
-            </View>
-          )}
-
-          {activeTab === 'playlists' && (
-            <View>
-              {savedPlaylists.length === 0 ? (
-                <View style={styles.emptyTab}>
-                  <Ionicons name="list-outline" size={40} color={colors.textSecondary} style={{ opacity: 0.4 }} />
-                  <Text style={[styles.emptyTabText, { color: colors.text }]}>No playlists found</Text>
-                  <Text style={[styles.emptyTabSub, { color: colors.textSecondary }]}>Create custom playlists inside the Library tab</Text>
-                </View>
-              ) : (
-                savedPlaylists.map((pl) => (
-                  <PlaylistCard
-                    key={pl.id}
-                    playlist={pl}
-                    isCustom={pl.id?.startsWith('pl-')}
-                  />
-                ))
-              )}
-            </View>
-          )}
-
           {activeTab === 'reviews' && (
             <View>
               {userReviews.length === 0 ? (
@@ -657,35 +527,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontFamily: FONTS.bodyMedium,
   },
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: 16,
-  },
-  statCard: {
-    flex: 1,
-    padding: 10,
-    borderRadius: 16,
-  },
-  statTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 6,
-  },
-  statLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    fontFamily: FONTS.display,
-    color: COLORS.textSecondary,
-    letterSpacing: 0.8,
-  },
-  statNumber: {
-    fontSize: 20,
-    fontWeight: '900',
-    fontFamily: FONTS.display,
-    color: COLORS.text,
-  },
   tabsScroll: {
     paddingVertical: 4,
     marginBottom: 12,
@@ -712,10 +553,6 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.body,
     marginTop: 4,
     textAlign: 'center',
-  },
-  gridRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
   },
   reviewCard: {
     padding: 14,

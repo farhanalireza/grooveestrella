@@ -1,6 +1,7 @@
 // src/app/profile/[username]/ProfileClient.jsx
 "use client";
 
+import { ProfileCover, ListeningMonths } from "@/Components/ListeningProfile";
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -244,8 +245,9 @@ export default function ProfileClient({
 
   return (
     <div className="min-h-screen text-[var(--theme-fg)] py-6 sm:py-8 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto space-y-6 font-sans pb-36">
+      <ProfileCover name={profile.display_name || profile.username} items={publicEntries} />
       {/* 1. EDITORIAL PROFILE HERO - Open layout, exactly matching Account page */}
-      <div className="relative pt-2 pb-6 border-b border-[var(--theme-border)]/50">
+      <div className="relative px-2 pb-4 border-b border-[var(--theme-border)]/50">
         <div className="flex flex-col sm:flex-row items-start justify-between gap-6">
           {/* Left: Avatar + Identity */}
           <div className="flex items-start gap-4 sm:gap-6 min-w-0">
@@ -344,6 +346,7 @@ export default function ProfileClient({
           <div className="flex items-center gap-2 self-start sm:self-auto shrink-0 flex-wrap">
             {isOwner ? (
               <>
+                <Link href="/account" className="text-sm text-[var(--theme-accent)] font-semibold">My Music DNA</Link>
                 <button
                   onClick={handleOpenEdit}
                   className="px-3.5 py-2 rounded-2xl bg-[var(--theme-surface)] hover:bg-[var(--theme-card)] border border-[var(--theme-border)] text-xs font-bold text-[var(--theme-fg)] transition flex items-center gap-1.5 shadow-sm cursor-pointer active:scale-95"
@@ -561,6 +564,7 @@ export default function ProfileClient({
       {/* 4. TAB 2: OVERVIEW & ABOUT */}
       {activeTab === "about" && (
         <div className="space-y-6 pt-2">
+          <ListeningMonths entries={publicEntries} />
           <div className="rounded-2xl bg-[var(--theme-card)] border border-[var(--theme-border)] p-5 space-y-3 shadow-sm">
             <h3 className="text-sm font-bold text-[var(--theme-fg)]">About @{profile.username}</h3>
             <p className="text-xs sm:text-sm text-[var(--theme-muted)] leading-relaxed">

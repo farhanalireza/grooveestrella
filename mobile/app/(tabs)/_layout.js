@@ -18,7 +18,7 @@ import { FONTS } from '../../src/constants/theme';
 const TAB_CONFIG = {
   index: { label: 'Music', icon: 'musical-notes' },
   explore: { label: 'Explore', icon: 'search' },
-  account: { label: 'Account', icon: 'person' },
+  account: { label: 'Profile', icon: 'person' },
   library: { label: 'Library', icon: 'library' },
   settings: { label: 'Settings', icon: 'settings-sharp' },
 };
@@ -213,7 +213,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Music' }} />
       <Tabs.Screen name="explore" options={{ title: 'Explore' }} />
-      <Tabs.Screen name="account" options={{ title: 'Account' }} />
+      <Tabs.Screen name="account" options={{ title: 'Profile' }} />
       <Tabs.Screen name="library" options={{ title: 'Library' }} />
       <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
     </Tabs>

@@ -165,6 +165,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
         } else if (album) {
             const artistsList = Array.isArray(album?.artists) ? album.artists : [{ name: album?.artist || 'Various Artists' }];
             const newAlbum = {
+                genres: album.genres || album.genre || album.primaryGenre || [],
                 id: album.id || id,
                 title: album.name || album.title,
                 name: album.name || album.title,

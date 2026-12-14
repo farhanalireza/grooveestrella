@@ -55,9 +55,9 @@ const NAV_ITEMS = [
     route: "/library",
   },
   {
-    label: "Account",
+    label: "Profile",
     icon: <UserRound size={18} />,
-    section: "Account",
+    section: "Profile",
     route: "/account",
   },
   {
@@ -68,13 +68,13 @@ const NAV_ITEMS = [
   },
 ];
 
-// 5 Key Mobile Sections: 1. Music, 2. Explore, 3. Journal, 4. Library, 5. Account (Settings inside Account)
+// 5 Key Mobile Sections: 1. Music, 2. Explore, 3. Journal, 4. Library, 5. Profile
 const MOBILE_NAV_ITEMS = [
   NAV_ITEMS.find((i) => i.label === "Music"),
   NAV_ITEMS.find((i) => i.label === "Explore"),
   NAV_ITEMS.find((i) => i.label === "Journal"),
   NAV_ITEMS.find((i) => i.label === "Library"),
-  NAV_ITEMS.find((i) => i.label === "Account"),
+  NAV_ITEMS.find((i) => i.label === "Profile"),
 ].filter(Boolean);
 
 const AppBar = ({ 
@@ -96,7 +96,7 @@ const AppBar = ({
     if (path.startsWith("/journal")) return "Journal";
     if (path.startsWith("/lists")) return "Lists";
     if (path.startsWith("/library")) return "Playlist";
-    if (path.startsWith("/account") || path.startsWith("/profile") || path.startsWith("/settings")) return "Account";
+    if (path.startsWith("/account") || path.startsWith("/profile") || path.startsWith("/settings")) return "Profile";
     if (path.startsWith("/feedback")) return "Review";
     return selectedSection || "";
   }, [pathname, selectedSection]);

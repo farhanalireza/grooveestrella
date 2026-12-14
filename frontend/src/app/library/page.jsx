@@ -1,13 +1,14 @@
 // src/app/library/page.jsx
 "use client";
 
+import { art } from "@/lib/listening";
 import React, { useEffect, useState, useMemo, useCallback, useTransition, Suspense } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { 
-  Music, Disc, Users, Heart, FolderHeart, Trash2, ArrowRight, 
-  Plus, UploadCloud, Layers, LayoutGrid, List, BookOpen, Star, Calendar, Sparkles, Edit3
+import {
+  Music, Disc, Users, Heart, FolderHeart, Trash2, ArrowRight, ArrowUpRight,
+  Plus, UploadCloud, Layers, LayoutGrid, List
 } from 'lucide-react';
 import { toast } from '@/lib/toast';
 
@@ -15,12 +16,8 @@ const ImportPlaylistModal = dynamic(() => import('@/Components/ImportPlaylistMod
 import PlaylistCover from '@/Components/PlaylistCover';
 import LibraryTouchSlider from '@/Components/LibraryTouchSlider';
 import LibraryCoverImage, { FALLBACK_COVER_SVG } from '@/Components/LibraryCoverImage';
-import JournalCard from '@/Components/JournalCard';
-import MusicDiaryEntries from '@/Components/MusicDiaryEntries';
 import DiscLoader from '@/Components/DiscLoader';
 import { useSupabaseAuth } from '@/contexts/SupabaseAuthContext';
-import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import { buildJournalEditorHref } from '@/lib/journalLinks';
 
 function LibraryContent() {
   const router = useRouter();
@@ -36,12 +33,8 @@ function LibraryContent() {
       router.push(`/login?returnTo=${encodeURIComponent(returnUrl)}`);
     }
   }, [user, authLoading, isConfigured, router, searchParams]);
-  const [activeTab, setActiveTab] = useState(() => {
-    const initialTab = searchParams.get('tab');
-    return ['songs', 'albums', 'artists', 'playlists'].includes(initialTab)
-      ? initialTab
-      : 'songs';
-  });
+  const requested = searchParams.get('tab');
+  const activeTab = ['songs', 'albums', 'artists', 'playlists'].includes(requested) ? requested : 'songs';
   const [viewMode, setViewMode] = useState('slider'); // 'slider' | 'grid' | 'list'
   const [sliderIndex, setSliderIndex] = useState(0);
 
@@ -50,7 +43,7 @@ function LibraryContent() {
   const [artists, setArtists] = useState([]);
   const [playlists, setPlaylists] = useState([]);
   const [customPlaylists, setCustomPlaylists] = useState([]);
-  const [journalEntries, setJournalEntries] = useState([]);
+
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
@@ -63,21 +56,16 @@ function LibraryContent() {
       router.replace('/journal');
       return;
     }
-    if (tabParam && ['songs', 'albums', 'artists', 'playlists'].includes(tabParam)) {
-      const id = setTimeout(() => setActiveTab(tabParam), 0);
-      return () => clearTimeout(id);
-    }
   }, [searchParams, router]);
 
-  const loadData = useCallback(async () => {
-    let localJournals = [];
+  const loadData = useCallback(() => {
     try {
       setSongs(JSON.parse(localStorage.getItem('savedSongs') || '[]'));
       setAlbums(JSON.parse(localStorage.getItem('savedAlbums') || '[]'));
       setArtists(JSON.parse(localStorage.getItem('savedArtists') || '[]'));
       setPlaylists(JSON.parse(localStorage.getItem('savedPlaylists') || '[]'));
       setCustomPlaylists(JSON.parse(localStorage.getItem('customPlaylists') || '[]'));
-      localJournals = JSON.parse(localStorage.getItem('groove_journal_logs') || '[]');
+
 
       const savedView = localStorage.getItem('groove_library_view_mode');
       if (savedView === 'slider' || savedView === 'grid' || savedView === 'list') {
@@ -85,79 +73,20 @@ function LibraryContent() {
       }
     } catch (_) {}
 
-    if (user && isSupabaseConfigured()) {
-      try {
-        const supabase = createClient();
-        const { data: cloudJournals, error } = await supabase
-          .from('journals')
-          .select(`
-            id,
-            entry_text,
-            mood,
-            listened_date,
-            is_public,
-            created_at,
-            user_ratings (
-              score,
-              rating_type
-            ),
-            music_entities (
-              id,
-              mbid,
-              type,
-              title,
-              artist_credit,
-              cover_art_url
-            )
-          `)
-          .eq('user_id', user.id)
-          .order('listened_date', { ascending: false });
-
-        if (!error && Array.isArray(cloudJournals)) {
-          const formatted = cloudJournals.map((j) => ({
-            id: j.id,
-            targetId: j.music_entities?.mbid || j.music_entities?.id,
-            targetType: j.music_entities?.type || 'album',
-            title: j.music_entities?.title || 'Untitled',
-            subtitle: j.music_entities?.artist_credit || '',
-            image: j.music_entities?.cover_art_url || '',
-            rating: j.user_ratings
-              ? j.user_ratings.rating_type === 'stars'
-                ? Number(j.user_ratings.score)
-                : Math.round(Number(j.user_ratings.score || 0) / 10)
-              : 0,
-            numericalScore: j.user_ratings?.score || 0,
-            ratingSystem: j.user_ratings?.rating_type || 'stars',
-            date: j.listened_date,
-            review: j.entry_text || '',
-            mood: j.mood || '',
-            is_public: j.is_public,
-            createdAt: new Date(j.created_at).getTime(),
-          }));
-
-          const cloudIds = new Set(formatted.map((c) => c.targetId));
-          const uncommittedLocal = localJournals.filter((l) => !cloudIds.has(l.targetId));
-          setJournalEntries([...formatted, ...uncommittedLocal]);
-          return;
-        }
-      } catch (_) {}
-    }
-
-    setJournalEntries(localJournals);
-  }, [user]);
+  }, []);
 
   useEffect(() => {
     loadData();
 
-    const handleJournalSync = () => {
+    const refreshCollection = () => {
       loadData();
     };
 
-    window.addEventListener('groove-journal-updated', handleJournalSync);
-    window.addEventListener('groove-rating-changed', handleJournalSync);
+    window.addEventListener('storage', refreshCollection);
+    window.addEventListener('focus', refreshCollection);
     return () => {
-      window.removeEventListener('groove-journal-updated', handleJournalSync);
-      window.removeEventListener('groove-rating-changed', handleJournalSync);
+      window.removeEventListener('storage', refreshCollection);
+      window.removeEventListener('focus', refreshCollection);
     };
   }, [loadData]);
 
@@ -220,20 +149,6 @@ function LibraryContent() {
     } catch (_) {}
   };
 
-  const handleDeleteJournalEntry = async (entryId) => {
-    try {
-      const updated = journalEntries.filter(e => e.id !== entryId);
-      localStorage.setItem('groove_journal_logs', JSON.stringify(updated));
-      setJournalEntries(updated);
-      if (user && isSupabaseConfigured() && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(entryId)) {
-        const supabase = createClient();
-        await supabase.from('journals').delete().eq('id', entryId).eq('user_id', user.id);
-      }
-      window.dispatchEvent(new CustomEvent('groove-journal-updated', { detail: { entryId } }));
-      toast.info("Journal log removed");
-    } catch (_) {}
-  };
-
   // Combine regular and custom playlists
   const allPlaylists = useMemo(() => {
     return [
@@ -248,16 +163,14 @@ function LibraryContent() {
     if (activeTab === 'albums') return albums;
     if (activeTab === 'artists') return artists;
     if (activeTab === 'playlists') return allPlaylists;
-    if (activeTab === 'journal') return journalEntries;
     return [];
-  }, [activeTab, songs, albums, artists, allPlaylists, journalEntries]);
+  }, [activeTab, songs, albums, artists, allPlaylists]);
 
   const tabs = [
     { id: 'songs', label: 'Songs', count: songs.length, icon: Music },
     { id: 'albums', label: 'Albums', count: albums.length, icon: Disc },
     { id: 'artists', label: 'Artists', count: artists.length, icon: Users },
     { id: 'playlists', label: 'Playlists', count: allPlaylists.length, icon: Heart },
-    { id: 'journal', label: 'Music Journal', count: journalEntries.length, icon: BookOpen }
   ];
 
   // Helper functions to normalize item properties across types
@@ -281,10 +194,7 @@ function LibraryContent() {
       if (item?.isCustom) {
         return `${item.tracks?.total || item.tracks?.items?.length || 0} songs · Custom Playlist`;
       }
-      return `By ${item?.owner || 'Spotify'}`;
-    }
-    if (activeTab === 'journal') {
-      return item?.subtitle || `${item?.targetType ? item.targetType.toUpperCase() : 'MUSIC'} LOG`;
+      return `By ${item?.owner?.display_name || (typeof item?.owner === 'string' ? item.owner : 'Spotify')}`;
     }
     return '';
   }, [activeTab]);
@@ -303,7 +213,7 @@ function LibraryContent() {
       return item.images[0]?.url || FALLBACK_COVER_SVG;
     }
 
-    const direct = item.image || item.coverArt || item.url || item.album?.images?.[0]?.url;
+    const direct = art(item) || item.album?.images?.[0]?.url;
     if (direct && typeof direct === 'string' && !direct.includes('placehold.co')) {
       return direct;
     }
@@ -324,10 +234,6 @@ function LibraryContent() {
     }
     if (activeTab === 'playlists') {
       return item.id ? `/playlist/${item.id}` : '#';
-    }
-    if (activeTab === 'journal') {
-      const type = item.targetType || 'album';
-      return item.targetId ? `/${type}/${item.targetId}` : '#';
     }
     return '#';
   }, [activeTab]);
@@ -357,8 +263,7 @@ function LibraryContent() {
       } else {
         handleClearItem('playlists', item.id, setPlaylists);
       }
-    } else if (activeTab === 'journal') {
-      handleDeleteJournalEntry(item.id);
+
     }
   }, [activeTab]);
 
@@ -367,104 +272,35 @@ function LibraryContent() {
     if (activeTab === 'albums') return 'View Album';
     if (activeTab === 'artists') return 'View Artist';
     if (activeTab === 'playlists') return 'Open Playlist';
-    if (activeTab === 'journal') return 'View Music';
     return 'View';
   }, [activeTab]);
 
   return (
-    <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] p-4 sm:p-6 pb-28 md:pl-20 md:pr-20 lg:pl-40 lg:pr-40 pt-8 sm:pt-12 transition-colors duration-300">
-      {/* Title */}
-      <div className="flex items-center justify-between gap-3 mb-6 sm:mb-8 flex-wrap">
-        <div className="flex items-center gap-3">
-          <FolderHeart className="w-8 h-8 text-[var(--theme-accent)]" />
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight font-display">Your Library Collection</h1>
+    <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] mx-auto max-w-6xl p-4 sm:p-6 lg:px-8 pb-28 pt-8 sm:pt-12 transition-colors duration-300">
+      <header className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+        <h1 className="text-4xl sm:text-5xl font-bold tracking-tight">Library</h1>
+        <div className="flex gap-4 text-sm font-semibold text-[var(--theme-accent)]">
+          <Link href="/account">My profile</Link>
+          <Link href="/journal">Music Journal <ArrowUpRight className="inline" size={15}/></Link>
         </div>
-
-        {activeTab === 'journal' && (
-          <Link
-            href="/journal/new?returnTo=%2Flibrary%3Ftab%3Djournal"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-amber-400 via-amber-300 to-amber-400 text-zinc-950 font-extrabold text-xs sm:text-sm shadow-md active:scale-95 cursor-pointer"
-          >
-            <Plus size={15} />
-            <span>New Journal Log</span>
-          </Link>
-        )}
-      </div>
-
-      {/* Library Statistics Panel (5 Responsive Metric Cards) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-8">
-        <div className="bg-[var(--theme-card)]/80 backdrop-blur-xl border border-[var(--theme-border)] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
-          <div className="flex items-center justify-between text-[var(--theme-muted)] mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider">Tracks</span>
-            <Music size={15} />
-          </div>
-          <span className="text-xl sm:text-2xl font-extrabold text-[var(--theme-fg)]">{songs.length}</span>
-        </div>
-        <div className="bg-[var(--theme-card)]/80 backdrop-blur-xl border border-[var(--theme-border)] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
-          <div className="flex items-center justify-between text-[var(--theme-muted)] mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider">Albums</span>
-            <Disc size={15} />
-          </div>
-          <span className="text-xl sm:text-2xl font-extrabold text-[var(--theme-fg)]">{albums.length}</span>
-        </div>
-        <div className="bg-[var(--theme-card)]/80 backdrop-blur-xl border border-[var(--theme-border)] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
-          <div className="flex items-center justify-between text-[var(--theme-muted)] mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider">Artists</span>
-            <Users size={15} />
-          </div>
-          <span className="text-xl sm:text-2xl font-extrabold text-[var(--theme-fg)]">{artists.length}</span>
-        </div>
-        <div className="bg-[var(--theme-card)]/80 backdrop-blur-xl border border-[var(--theme-border)] rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-md">
-          <div className="flex items-center justify-between text-[var(--theme-muted)] mb-1.5">
-            <span className="text-xs font-bold uppercase tracking-wider">Playlists</span>
-            <Heart size={15} />
-          </div>
-          <span className="text-xl sm:text-2xl font-extrabold text-[var(--theme-fg)]">{allPlaylists.length}</span>
-        </div>
-      </div>
-
-      {/* Navigation Bar — Music Library Categories with direct link to Journal */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-6 border-b border-[var(--theme-border)]">
-        {/* Saved Music Library Category Tabs */}
-        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden scrollb-none no-scrollbar">
-          {tabs.filter(t => t.id !== 'journal').map(tab => {
-            const Icon = tab.icon;
-            const isCurrent = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full font-semibold text-xs sm:text-sm whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer ${
-                  isCurrent
-                    ? 'bg-[var(--theme-accent)] text-[var(--theme-accent-fg)] shadow-md font-bold'
-                    : 'bg-[var(--theme-surface)] text-[var(--theme-muted)] hover:bg-[var(--theme-card)] hover:text-[var(--theme-fg)]'
-                }`}
-              >
-                <Icon size={14} />
-                <span>{tab.label}</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                  isCurrent ? 'bg-black/15 text-[var(--theme-accent-fg)]' : 'bg-[var(--theme-card)] text-[var(--theme-muted)]'
-                }`}>
-                  {tab.count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Direct Link to Dedicated Music Journal */}
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/journal"
-            className="flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-400/20 via-amber-400/15 to-amber-500/20 text-amber-300 border border-amber-400/35 hover:border-amber-400/70 hover:scale-102 active:scale-95 transition-all shadow-xs cursor-pointer"
-            title="Open your dedicated Music Journal"
-          >
-            <BookOpen size={14} className="text-amber-400" />
-            <span>Music Journal</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
-      </div>
+      </header>
+      <nav aria-label="Saved collections" className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+        {tabs.map(({ id, label, count, icon: Icon }) => {
+          const list = { songs, albums, artists, playlists: allPlaylists }[id];
+          const images = list.flatMap(item => [art(item), ...(item.tracks?.items || []).slice(0,3).map(row => art(row.track || row))]).filter(Boolean).slice(0,3);
+          return (
+            <Link key={id} href={`/library?tab=${id}`} scroll={false} aria-current={activeTab === id ? "page" : undefined}
+              className="relative p-4 rounded-3xl bg-[var(--theme-surface)] aria-[current=page]:ring-2 ring-[var(--theme-accent)] transition hover:bg-[var(--theme-card)]">
+              <div className="flex -space-x-4 items-center h-12 mb-3" aria-hidden="true">
+                {images.length ? images.map((src, i) => <div key={i} className="size-12 shadow-lg" style={{transform: `rotate(${(i - 1) * 7}deg)`}}>
+                  <LibraryCoverImage src={src} alt="" isCircle={id === 'artists'} />
+                </div>) : <Icon size={28} className="text-[var(--theme-accent)]"/>}
+              </div>
+              <div className="flex items-center justify-between gap-2 font-bold">{label}<span className="text-sm text-[var(--theme-muted)]">{count}</span></div>
+            </Link>
+          );
+        })}
+      </nav>
 
       {/* View Options Switcher: Slider (Touch Deck of Cards) | Grid Box | List */}
           <div className="flex items-center justify-between gap-3 mb-8 flex-wrap">
