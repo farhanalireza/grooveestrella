@@ -8,6 +8,7 @@ import {
   TextInput,
   Modal,
 } from 'react-native';
+import Slider from '@react-native-community/slider';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import Toast from 'react-native-toast-message';
@@ -146,7 +147,7 @@ export default function MusicLoreAndReviews({
         <Text style={{ color: colors.accent, fontWeight: '700' }}>{label} · On this device</Text>
         <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>My journal</Text>
         <Text style={{ color: colors.textSecondary }}>
-          {reviews.length} logged{average ? ' · ' + average + '/5 average' : ''}
+          {reviews.length} logged{average ? ' · ' + average + '/10 average' : ''}
         </Text>
         <TouchableOpacity style={{ alignSelf: 'flex-start', backgroundColor: colors.accent, padding: 13, borderRadius: 26 }}
           onPress={() => setShowReviewModal(true)}>
@@ -167,16 +168,8 @@ export default function MusicLoreAndReviews({
                   ) : null}
                 </View>
 
-                {/* Star rating */}
-                <View style={styles.miniStarsRow}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Ionicons
-                      key={star}
-                      name="star"
-                      size={11}
-                      color={star <= rev.rating ? '#F59E0B' : (isDark ? '#5E6678' : '#D1D5DB')}
-                    />
-                  ))}
+                <View style={styles.reviewMeta}>
+                  {rev.rating > 0 && <Text style={{ color: colors.accent, fontWeight: '800' }}>{rev.rating}/10</Text>}
                   <Text style={[styles.reviewDate, { color: colors.textSecondary }]}>{new Date(rev.createdAt).toLocaleDateString()}</Text>
                 </View>
               </View>
@@ -205,24 +198,30 @@ export default function MusicLoreAndReviews({
 
             <Text style={[styles.modalItemTitle, { color: colors.textSecondary }]}>{title}</Text>
 
-            {/* Star Selector */}
-            <View style={styles.starPickerRow}>
-              {[1, 2, 3, 4, 5].map((num) => (
-                <TouchableOpacity
-                  key={num}
-                  accessibilityLabel={num + " out of 5"}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: num === userRating }}
-                  onPress={() => setUserRating(num === userRating ? 0 : num)}
-                  style={{ padding: 6 }}
-                >
-                  <Ionicons
-                    name="star"
-                    size={32}
-                    color={num <= userRating ? '#F59E0B' : (isDark ? '#5E6678' : '#D1D5DB')}
-                  />
+            <View style={styles.ratingPicker}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text style={{ color: colors.text, fontWeight: '700' }}>Your rating</Text>
+                <Text style={{ color: colors.accent, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                  {userRating ? userRating + '/10' : 'Unrated'}
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease rating by 0.1"
+                  disabled={!userRating} style={{ padding: 10 }} onPress={() => setUserRating((Math.round(userRating * 10) - 1) / 10)}>
+                  <Ionicons name="remove" size={22} color={userRating ? colors.text : colors.border} />
                 </TouchableOpacity>
-              ))}
+                <Slider style={{ flex: 1, height: 44 }} minimumValue={0} maximumValue={10} step={0.1}
+                  accessibilityLabel="Your rating" accessibilityValue={{ text: userRating ? userRating + ' out of 10' : 'Unrated' }}
+                  minimumTrackTintColor={colors.accent} maximumTrackTintColor={colors.border} thumbTintColor={colors.accent}
+                  value={userRating} onValueChange={value => setUserRating(Math.round(value * 10) / 10)} />
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Increase rating by 0.1"
+                  disabled={userRating >= 10} style={{ padding: 10 }} onPress={() => setUserRating((Math.round(userRating * 10) + 1) / 10)}>
+                  <Ionicons name="add" size={22} color={userRating < 10 ? colors.text : colors.border} />
+                </TouchableOpacity>
+              </View>
+              {userRating > 0 && <TouchableOpacity accessibilityRole="button" onPress={() => setUserRating(0)}>
+                <Text style={{ color: colors.textSecondary, alignSelf: 'flex-end' }}>Clear rating</Text>
+              </TouchableOpacity>}
             </View>
 
             <TextInput
@@ -406,7 +405,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.bodySemiBold,
     color: '#D4A373',
   },
-  miniStarsRow: {
+  reviewMeta: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
@@ -457,10 +456,7 @@ const styles = StyleSheet.create({
     color: '#8992A5',
     marginBottom: 14,
   },
-  starPickerRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
+  ratingPicker: {
     marginBottom: 16,
   },
   nameInput: {

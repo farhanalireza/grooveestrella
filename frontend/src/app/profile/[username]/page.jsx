@@ -102,8 +102,6 @@ const getPublicProfileData = cache(async (rawUsername) => {
               subtitle: j.music_entities?.artist_credit || "",
               image: j.music_entities?.cover_art_url || "",
               rating: normalizedRating || 0,
-              numericalScore: ratingRow?.score ? Number(ratingRow.score) : 0,
-              ratingSystem: ratingRow?.rating_type || "stars",
               date: j.listened_date,
               review: j.entry_text || "",
               mood: j.mood || "",

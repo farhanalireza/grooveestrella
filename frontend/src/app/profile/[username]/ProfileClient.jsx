@@ -2,12 +2,12 @@
 "use client";
 
 import { ProfileCover, ListeningMonths } from "@/Components/ListeningProfile";
+import { scoreOf } from "@/lib/journalView";
 import React, { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   User,
-  Star,
   BookOpen,
   UserPlus,
   UserCheck,
@@ -218,9 +218,9 @@ export default function ProfileClient({
 
   const avgRating = useMemo(() => {
     if (initialAvgRating) return initialAvgRating;
-    const rated = publicEntries.filter((l) => l.rating > 0);
+    const rated = publicEntries.filter((l) => scoreOf(l) > 0);
     if (rated.length === 0) return null;
-    return (rated.reduce((acc, curr) => acc + Number(curr.rating), 0) / rated.length).toFixed(1);
+    return (rated.reduce((acc, curr) => acc + scoreOf(curr), 0) / rated.length).toFixed(1);
   }, [initialAvgRating, publicEntries]);
 
   if (!profile) {
@@ -334,7 +334,7 @@ export default function ProfileClient({
                   <>
                     <span>·</span>
                     <span className="flex items-center gap-1 font-bold text-amber-400">
-                      <Star size={12} fill="currentColor" /> {avgRating}★ Avg
+                      {avgRating}/10 Avg
                     </span>
                   </>
                 )}
@@ -577,7 +577,7 @@ export default function ProfileClient({
               {avgRating && (
                 <>
                   <span>·</span>
-                  <span>{avgRating}★ average rating</span>
+                  <span>{avgRating}/10 average rating</span>
                 </>
               )}
             </div>

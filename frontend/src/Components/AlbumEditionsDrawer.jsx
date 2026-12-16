@@ -1,6 +1,7 @@
 // src/Components/AlbumEditionsDrawer.jsx
 "use client";
 
+import CountryFlag, { countryName } from "@/Components/CountryFlag";
 import { useSheetDrag } from "@/hooks/useSheetDrag";
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
@@ -122,12 +123,12 @@ export default function AlbumEditionsDrawer({
         const matchYear = ed.year ? String(ed.year).includes(q) : false;
         const matchFormat = (ed.formats || [ed.formatFamily]).some(f => f.toLowerCase().includes(q));
         const matchDisambig = (ed.disambiguation || '').toLowerCase().includes(q);
-        const matchCountry = (ed.countries || []).some(c => c.toLowerCase().includes(q));
+        const matchCountry = (ed.countries || []).some(c => c.toLowerCase().includes(q) || countryName(c).toLowerCase().includes(q));
         const matchLabel = (ed.labels || []).some(l => l.toLowerCase().includes(q));
         
         const matchPressings = (ed.pressings || []).some(p => 
           (p.disambiguation || '').toLowerCase().includes(q) ||
-          (p.country || '').toLowerCase().includes(q) ||
+          (p.country || '').toLowerCase().includes(q) || countryName(p.country).toLowerCase().includes(q) ||
           (p.countryCode || '').toLowerCase().includes(q) ||
           (p.catalogNumber || '').toLowerCase().includes(q) ||
           (p.barcode || '').toLowerCase().includes(q) ||
@@ -249,7 +250,7 @@ export default function AlbumEditionsDrawer({
                 <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-muted)]" />
                 <input
                   type="text"
-                  placeholder="Search editions, formats, countries (US, JP), catalog #..."
+                  placeholder="Search editions, formats, countries, catalog #..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-[var(--theme-surface)] border border-[var(--theme-border)] text-[var(--theme-fg)] placeholder:text-[var(--theme-muted)] focus:outline-none focus:border-[var(--theme-accent)] transition shadow-inner"
@@ -422,22 +423,15 @@ export default function AlbumEditionsDrawer({
                               )}
                             </div>
 
-                            {/* Action Row: Country Codes + Switch Button */}
+                            {/* Action Row: Flags + Switch Button */}
                             <div className="pt-2 flex items-center justify-between gap-2 border-t border-[var(--theme-border)]/50 flex-wrap">
-                              {/* Countries as Clean Text Badges (NO EMOJI FLAGS) */}
                               <div className="flex items-center gap-1 flex-wrap min-w-0">
                                 <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] tracking-wider">
                                   Regions:
                                 </span>
                                 {ed.countries && ed.countries.length > 0 ? (
                                   ed.countries.slice(0, 4).map((c) => (
-                                    <span
-                                      key={c}
-                                      className="px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[9px] font-bold text-[var(--theme-fg)]"
-                                      title={c}
-                                    >
-                                      {c}
-                                    </span>
+                                    <CountryFlag key={c} country={c} />
                                   ))
                                 ) : (
                                   <span className="text-[10px] text-[var(--theme-muted)]">Global</span>
@@ -531,10 +525,7 @@ export default function AlbumEditionsDrawer({
                                       {/* Pressing Details */}
                                       <div className="flex-1 min-w-0 space-y-1">
                                         <div className="flex items-center gap-1.5 flex-wrap">
-                                          {/* Country Code Pill (NO EMOJI FLAGS) */}
-                                          <span className="px-1.5 py-0.2 rounded bg-white/10 border border-white/10 font-mono text-[9px] font-bold text-[var(--theme-fg)]">
-                                            {pressing.countryCode || pressing.country || "Worldwide"}
-                                          </span>
+                                          <CountryFlag country={pressing.country || pressing.countryCode} />
                                           <span className="px-1.5 py-0.2 rounded bg-white/5 border border-white/5 text-[9px] font-bold text-[var(--theme-fg)]/80">
                                             {pressing.format}
                                           </span>

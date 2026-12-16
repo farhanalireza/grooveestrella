@@ -123,7 +123,7 @@ export default function TermsOfServicePage() {
             <div className="p-4 rounded-2xl bg-[var(--theme-surface)] border border-amber-400/30 text-xs text-[var(--theme-fg)] space-y-1">
               <strong className="text-amber-300 block font-bold">Important Notice Regarding Visibility:</strong>
               <p className="text-[var(--theme-muted)]">
-                Star ratings are always public. Journal entries may be set to public or private. When a journal entry is public, its text is treated as a public review.
+                Ratings are always public. Journal entries may be set to public or private. When a journal entry is public, its text is treated as a public review.
               </p>
             </div>
           </section>

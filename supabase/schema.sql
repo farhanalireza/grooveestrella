@@ -54,14 +54,14 @@ create index if not exists music_entities_type_idx on public.music_entities (typ
 create index if not exists music_entities_title_idx on public.music_entities (lower(title));
 
 -- ==============================================================================
--- 3. User Ratings (Supports 10-star and 100-score scales; ALWAYS public)
+-- 3. User Ratings (Ten-point ratings, always public)
 -- ==============================================================================
 create table if not exists public.user_ratings (
   id uuid default gen_random_uuid() primary key,
   user_id uuid references public.profiles(id) on delete cascade not null,
   entity_id uuid references public.music_entities(id) on delete cascade not null,
-  rating_type text not null check (rating_type in ('score', 'stars')), -- 'stars' (1-10) or 'score' (0-100)
-  score numeric not null, -- numeric score (e.g. 8.5, 9, 88)
+  rating_type text not null default 'stars', -- Existing storage key for the ten-point scale
+  score numeric not null,
   review text,
   listened_date date default current_date,
   is_public boolean not null default true check (is_public = true),
@@ -80,6 +80,17 @@ do $$ begin
   ) then
     alter table public.user_ratings
       add constraint user_ratings_always_public_check check (is_public = true);
+  end if;
+end $$;
+
+-- New and edited ratings use tenths. Leave historical rows readable until edited.
+do $$ begin
+  if not exists (
+    select 1 from pg_constraint where conrelid = 'public.user_ratings'::regclass
+      and conname = 'user_ratings_ten_point_check'
+  ) then
+    alter table public.user_ratings add constraint user_ratings_ten_point_check
+      check (rating_type = 'stars' and score between 0.1 and 10 and score = round(score, 1)) not valid;
   end if;
 end $$;
 
@@ -171,23 +182,26 @@ create index if not exists official_list_items_entity_idx on public.official_lis
 -- 7. Entity Rating Summaries View (Average Score & Total Ratings per Entity)
 --    Ratings are ALWAYS public regardless of journal entry visibility.
 -- ==============================================================================
-create or replace view public.entity_ratings_summary as
-select 
+-- Rebuild the view because PostgreSQL cannot remove columns via CREATE OR REPLACE.
+drop view if exists public.entity_ratings_summary;
+create view public.entity_ratings_summary as
+with ratings as (
+  select distinct on (entity_id, user_id)
+    entity_id, user_id, case when rating_type = 'score' then score / 10 else score end as points
+  from public.user_ratings
+  where score > 0
+  order by entity_id, user_id, (rating_type = 'stars') desc
+)
+select
   e.id as entity_id,
   e.mbid,
   e.type,
   e.title,
   e.artist_credit,
-  count(r.id) as total_ratings,
-  round(avg(case when r.rating_type = 'stars' then r.score else null end)::numeric, 1) as avg_stars,
-  round(avg(case when r.rating_type = 'score' then r.score else null end)::numeric, 1) as avg_score,
-  round(avg(case 
-    when r.rating_type = 'stars' then r.score * 10
-    when r.rating_type = 'score' then r.score
-    else null 
-  end)::numeric, 1) as normalized_score_100
+  count(r.user_id) as total_ratings,
+  round(avg(r.points), 1) as avg_rating_10
 from public.music_entities e
-left join public.user_ratings r on e.id = r.entity_id
+left join ratings r on e.id = r.entity_id
 group by e.id, e.mbid, e.type, e.title, e.artist_credit;
 
 -- ==============================================================================

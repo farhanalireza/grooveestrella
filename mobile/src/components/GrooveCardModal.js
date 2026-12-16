@@ -463,7 +463,7 @@ export default function GrooveCardModal({
               <Text style={[styles.customLabel, { color: colors.textSecondary }]}>BOTTOM-RIGHT WIDGET</Text>
               <View style={styles.segmentedRow}>
                 {[
-                  { id: 'rating', label: 'Rating Pie (Default)', icon: 'star' },
+                  { id: 'rating', label: 'Rating Pie (Default)', icon: 'pie-chart' },
                   { id: 'qr', label: 'QR Code', icon: 'qr-code' },
                   { id: 'none', label: 'None', icon: 'close-circle' },
                 ].map((item) => {

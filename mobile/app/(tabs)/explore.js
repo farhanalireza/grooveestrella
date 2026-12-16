@@ -1,3 +1,4 @@
+import CountryFlag from '../../src/components/CountryFlag';
 // app/(tabs)/explore.js
 import React, { useState, useEffect } from 'react';
 import {
@@ -198,7 +199,10 @@ export default function ExploreScreen() {
               <Text style={{ color: colors.text, fontWeight: '600' }}>{name}</Text>
             </Pressable>)}
           </View>
-          {!!trending.length && <Text style={{ color: colors.textSecondary, fontSize: 12 }}>From Apple Music’s most played songs in the US</Text>}
+          {!!trending.length && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Apple Music’s most played songs</Text>
+            <CountryFlag country="US" />
+          </View>}
           <Text style={heading}>Explore by genre</Text>
           <View style={{ ...row, justifyContent: 'space-between' }}>
             {genres.map(([label, from, to]) => <Pressable key={label} style={{ width: '48%' }} onPress={() => search(label, 'artist', true)}>

@@ -15,7 +15,7 @@ import {
     Music,
     BookOpen,
     Tag,
-    Star,
+    MessageSquareText,
     Globe
 } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
@@ -53,7 +53,7 @@ export default function TrackDetailClient({ id, initialData }) {
     const TRACK_TABS = useMemo(() => [
         { id: 'story', label: 'Story & Lore', icon: BookOpen },
         { id: 'lore', label: 'Genres & Moods', icon: Tag },
-        { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
+        { id: 'reviews', label: 'Ratings & Reviews', icon: MessageSquareText },
         { id: 'links', label: 'Streaming & Links', icon: Globe },
     ], []);
 
@@ -400,7 +400,7 @@ export default function TrackDetailClient({ id, initialData }) {
                     {formattedDuration && ` · ${formattedDuration}`}
                 </p>
 
-                {/* Top Golden Rate Button & 10-Star Rating Widget */}
+                {/* Top Golden Rate Button & Rating Widget */}
                 <div className="mt-3.5 flex items-center justify-center">
                     <UserRatingWidget
                         id={track.id || id}

@@ -46,7 +46,7 @@ export default function Journal({ entries }) {
           <Text style={{ fontWeight: '700', color: mode === label ? colors.accent : colors.textSecondary }}>{label}</Text>
         </Pressable>)}
     </ScrollView>
-    <Text style={{ color: colors.textSecondary }}>{rows.length} logged{average ? ' · ' + average + '/5 average' : ''} · On this device</Text>
+    <Text style={{ color: colors.textSecondary }}>{rows.length} logged{average ? ' · ' + average + '/10 average' : ''} · On this device</Text>
     {!rows.length && <Text style={{ color: colors.text }}>No entries here yet. Rate or review an artist, album or song to add it.</Text>}
     {rows.map((row, index) => {
       const key = kind(row);
@@ -61,7 +61,7 @@ export default function Journal({ entries }) {
           style={{ flexDirection: 'row', gap: 12, paddingBottom: 16, borderBottomWidth: 1, borderColor: colors.border }}>
           {row.image ? <Image source={{ uri: row.image }} style={{ width: 62, height: 62, borderRadius: key === 'artist' ? 31 : 12 }} /> : null}
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ color: colors.textSecondary }}>{info?.label || 'Unassigned'} · {row.comment ? 'Review' : 'Rating'}{row.rating ? '  ★ ' + row.rating + '/5' : ''}</Text>
+            <Text style={{ color: colors.textSecondary }}>{info?.label || 'Unassigned'} · {row.comment ? 'Review' : 'Rating'}{row.rating ? ' · ' + row.rating + '/10' : ''}</Text>
             <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>{row.title || row.trackTitle || 'Saved note'}</Text>
             {!!row.comment && <Text style={{ color: colors.text, lineHeight: 22 }}>{row.comment}</Text>}
             {Number.isFinite(+date) && <Text style={{ color: colors.textSecondary }}>{date.toLocaleDateString()}</Text>}

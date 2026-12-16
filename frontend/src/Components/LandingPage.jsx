@@ -6,7 +6,6 @@ import Signal from "./Signal";
 import Link from "next/link";
 import {
   BookOpen,
-  Star,
   Disc,
   Disc3,
   Sparkles,
@@ -168,13 +167,8 @@ export default function LandingPage() {
                   </div>
 
                   <div className="flex items-center gap-4 relative z-10 self-end sm:self-auto">
-                    <div className="flex items-center gap-1 text-amber-400">
-                      {[1, 2, 3, 4, 5].map((i) => (
-                        <Star key={i} size={15} className="fill-amber-400 text-amber-400" />
-                      ))}
-                    </div>
                     <span className="text-xs font-black text-amber-300 px-2.5 py-1 rounded-full bg-amber-400/15 border border-amber-400/30">
-                      10.0 / 10
+                      10/10
                     </span>
                   </div>
                 </div>
@@ -206,7 +200,7 @@ export default function LandingPage() {
                 Letterboxd for Music
               </h3>
               <p className="text-xs sm:text-sm text-[var(--theme-muted)] leading-relaxed">
-                Log albums as you listen. Rate with stars or decimal scores, record your mood, write reviews, and watch your monthly listening stats unfold.
+                Log albums as you listen. Rate out of 10 in steps of 0.1, record your mood, write reviews, and watch your monthly listening stats unfold.
               </p>
             </div>
 

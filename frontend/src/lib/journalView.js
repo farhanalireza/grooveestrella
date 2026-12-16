@@ -11,17 +11,23 @@ export function formatOf(entry) {
   return Object.hasOwn(formats, value) ? value : 'unknown';
 }
 
+// Older web logs store a rounded rating alongside the original hundred-point score.
 export function scoreOf(entry) {
-  const points = entry.ratingSystem === 'score' && entry.numericalScore > 0
-    ? Number(entry.numericalScore) / 10 : Number(entry.rating);
-  return points > 0 && points <= 10 ? points : 0;
+  if (!entry) return 0;
+  const legacy = entry.system === 'score' || entry.ratingSystem === 'score' || entry.rating_type === 'score';
+  const raw = legacy ? entry.numericalScore ?? entry.score : null;
+  const points = raw != null ? Number(raw) / 10 : Number(entry.rating ?? entry.score ?? entry);
+  return points > 0 && points <= 10 ? Math.round(points * 10) / 10 : 0;
 }
 
 export function cloudScore(row) {
-  const ratingSystem = row?.rating_type === 'score' ? 'score' : 'stars';
-  const value = Number(row?.score) || 0;
-  return { ratingSystem, rating: ratingSystem === 'score' ? value / 10 : value,
-    numericalScore: ratingSystem === 'score' ? value : value * 10 };
+  return { rating: scoreOf(row) };
+}
+
+export function communityScore(summary) {
+  const value = summary?.avg_rating_10 ?? (summary?.normalized_score_100 != null
+    ? Number(summary.normalized_score_100) / 10 : summary?.avg_stars);
+  return value > 0 ? Number(value).toFixed(1) : null;
 }
 
 export function mergeJournal(cloud, local) {

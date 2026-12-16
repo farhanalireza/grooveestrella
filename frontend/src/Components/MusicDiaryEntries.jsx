@@ -1,8 +1,9 @@
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Edit3, Lock, Star, Trash2 } from "lucide-react";
+import { Edit3, Lock, Trash2 } from "lucide-react";
 import LibraryCoverImage from "./LibraryCoverImage";
 import JournalTag from "./JournalTag";
 import { entryDay, formatOf, journalView, scoreOf } from "@/lib/journalView";
@@ -29,13 +30,14 @@ function Entry({ entry, isOwner, onEdit, onDelete }) {
         {date && <time dateTime={date} className="text-xs text-[var(--theme-muted)]">{new Date(date).toLocaleDateString('en', { month:'short', day:'numeric', timeZone:'UTC' })}</time>}
         {isOwner && (entry.is_public ?? entry.isPublic) === false && <Lock size={13} aria-label="Private"/>}
         {!!score && <span className="ml-auto inline-flex items-center gap-1 font-bold text-sm tabular-nums">
-          <Star size={14} className="text-amber-500" fill="currentColor"/>
-          {entry.ratingSystem === "score" ? (entry.numericalScore || score * 10) + "/100" : score + "/10"}
+          {score}/10
         </span>}
       </div>
       <Title href={href || undefined} className="block break-words">
         <h3 className="font-bold text-lg sm:text-xl tracking-tight leading-tight">{entry.title}</h3>
-        <p className="text-sm text-[var(--theme-muted)]">{[entry.subtitle !== entry.title && entry.subtitle, entry.year].filter(Boolean).join(" · ")}</p>
+        <p className="text-sm text-[var(--theme-muted)]">{type === "artist" && entry.subtitle && entry.subtitle !== entry.title
+          ? <><CountryFlag country={entry.subtitle} />{entry.year && ` · ${entry.year}`}</>
+          : [entry.subtitle !== entry.title && entry.subtitle, entry.year].filter(Boolean).join(" · ")}</p>
       </Title>
       {review && <p className="text-sm sm:text-base leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
         {expanded || review.length <= 200 ? review : review.slice(0,200) + "…"}

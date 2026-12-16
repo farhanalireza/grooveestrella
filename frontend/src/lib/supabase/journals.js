@@ -1,16 +1,9 @@
 // src/lib/supabase/journals.js
 import { getPublicSupabaseClient } from './publicServer';
+import { communityScore, scoreOf } from '../journalView';
 
-/**
- * Normalize either a 1-10 star rating or 0-100 score onto a 10-point star value.
- */
-export function normalizeToTenScale(score, ratingType = 'stars') {
-  const numeric = Number(score);
-  if (!Number.isFinite(numeric) || numeric <= 0) return null;
-  if (ratingType === 'score') {
-    return Number((numeric / 10).toFixed(1));
-  }
-  return Number(numeric.toFixed(1));
+export function normalizeToTenScale(score, ratingType) {
+  return scoreOf({ score, rating_type: ratingType }) || null;
 }
 
 /**
@@ -21,9 +14,6 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
   const emptyResult = {
     summary: {
       total_ratings: 0,
-      avg_stars: null,
-      avg_score: null,
-      normalized_score_100: null,
       avg_rating_10: null,
     },
     reviews: [],
@@ -152,8 +142,6 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
         displayName,
         avatarUrl,
         rating: normalizedScore,
-        numericalScore: rawScore,
-        ratingSystem,
         reviewText,
         hasReview: Boolean(reviewText),
         mood: null,
@@ -191,8 +179,6 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
         if (j.listened_date) existing.listenedDate = j.listened_date;
         if (existing.rating === null && normalizedScore !== null) {
           existing.rating = normalizedScore;
-          existing.numericalScore = rawScore;
-          existing.ratingSystem = ratingSystem;
         }
         if (!existing.username && username) {
           existing.username = username;
@@ -209,8 +195,6 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
           displayName,
           avatarUrl,
           rating: normalizedScore,
-          numericalScore: rawScore,
-          ratingSystem,
           reviewText: journalText,
           hasReview: Boolean(journalText),
           mood: j.mood || null,
@@ -231,22 +215,8 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
         : null;
 
     const rawSummary = summaryRes?.data;
-    const totalRatings = Math.max(Number(rawSummary?.total_ratings || 0), validRatings.length);
-    const normalized100 =
-      rawSummary?.normalized_score_100 !== null && rawSummary?.normalized_score_100 !== undefined
-        ? Number(rawSummary.normalized_score_100)
-        : calculatedAvg !== null
-        ? Number((calculatedAvg * 10).toFixed(1))
-        : null;
-
-    const avgRating10 =
-      rawSummary?.avg_stars !== null && rawSummary?.avg_stars !== undefined
-        ? Number(rawSummary.avg_stars)
-        : calculatedAvg !== null
-        ? calculatedAvg
-        : normalized100 !== null
-        ? Number((normalized100 / 10).toFixed(1))
-        : null;
+    const totalRatings = ratingsRes.error ? Number(rawSummary?.total_ratings || 0) : validRatings.length;
+    const avgRating10 = Number(communityScore(rawSummary)) || calculatedAvg;
 
     const totalReviews = reviews.filter((r) => r.hasReview).length;
     const totalRatingsOnly = reviews.filter((r) => r.rating !== null && !r.hasReview).length;
@@ -257,9 +227,6 @@ export async function getEntityPublicReviewsAndRatings(mbid) {
         total_reviews: totalReviews,
         total_ratings_only: totalRatingsOnly,
         total_activity: reviews.length,
-        avg_stars: rawSummary?.avg_stars !== null && rawSummary?.avg_stars !== undefined ? Number(rawSummary.avg_stars) : calculatedAvg,
-        avg_score: rawSummary?.avg_score !== null && rawSummary?.avg_score !== undefined ? Number(rawSummary.avg_score) : null,
-        normalized_score_100: normalized100,
         avg_rating_10: avgRating10,
       },
       reviews,

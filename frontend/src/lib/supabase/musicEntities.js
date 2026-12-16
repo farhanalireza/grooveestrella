@@ -376,7 +376,7 @@ export async function ensureMusicEntity({
  */
 export async function getEntityRatingsSummary(entityIdOrMbid) {
   if (!isSupabaseServerConfigured()) {
-    return { total_ratings: 0, avg_stars: null, avg_score: null };
+    return { total_ratings: 0, avg_rating_10: null };
   }
 
   try {
@@ -400,5 +400,5 @@ export async function getEntityRatingsSummary(entityIdOrMbid) {
     console.warn('Failed to query entity rating summary:', err?.message);
   }
 
-  return { total_ratings: 0, avg_stars: null, avg_score: null };
+  return { total_ratings: 0, avg_rating_10: null };
 }

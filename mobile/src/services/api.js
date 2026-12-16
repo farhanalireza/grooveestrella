@@ -491,8 +491,8 @@ export const fetchAlbum = async (id, targetReleaseId = null) => {
         status: r.status || 'Official',
         isOriginal: isOriginal,
         label: isOriginal
-          ? `★ Original Release (${year || 'Classic'})`
-          : `${year ? `${year} ` : ''}${r.country ? `[${r.country}] ` : ''}Edition`.trim(),
+          ? `Original Release (${year || 'Classic'})`
+          : `${year ? `${year} ` : ''}Edition`.trim(),
       };
     });
 
@@ -627,7 +627,7 @@ export const fetchAlbum = async (id, targetReleaseId = null) => {
       rating: rating,
       selectedReleaseId: successfulReleaseId || canonicalOriginalId,
       variations: variations.length > 0 ? variations : [
-        { id: 'v-orig', label: `★ Original Release (${activeReleaseYear || '1972'})` },
+        { id: 'v-orig', label: `Original Release (${activeReleaseYear || '1972'})` },
         { id: 'v-cd', label: 'Early CD & Masters (1980s)' },
         { id: 'v-anniv', label: 'Anniversary & Modern Remasters (2010+)' },
       ],
@@ -915,6 +915,7 @@ export const fetchArtist = async (id) => {
 
     const formatted = {
       id: artistData.id,
+      country: artistData.country || null,
       name: artistName,
       title: artistName,
       artist: artistName,

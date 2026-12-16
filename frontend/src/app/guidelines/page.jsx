@@ -150,7 +150,7 @@ export default function CommunityGuidelinesPage() {
               <span className="text-emerald-400">7.</span> Public vs Private Entries
             </h2>
             <ul className="list-disc pl-5 text-sm text-[var(--theme-muted)] space-y-1.5 font-body">
-              <li><strong className="text-[var(--theme-fg)]">Star ratings are always public.</strong></li>
+              <li><strong className="text-[var(--theme-fg)]">Ratings are always public.</strong></li>
               <li>You control whether your journal text is public or private.</li>
               <li>Once you make a journal entry public, it can appear as a review on the album, artist, or track page and on your profile.</li>
             </ul>

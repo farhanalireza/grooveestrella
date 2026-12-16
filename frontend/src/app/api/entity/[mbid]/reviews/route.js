@@ -45,9 +45,6 @@ export async function GET(request, { params }) {
       {
         summary: {
           total_ratings: 0,
-          avg_stars: null,
-          avg_score: null,
-          normalized_score_100: null,
           avg_rating_10: null,
         },
         reviews: [],

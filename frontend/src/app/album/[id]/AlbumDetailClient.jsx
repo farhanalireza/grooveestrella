@@ -4,7 +4,7 @@
 import { useEffect, useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, BookmarkCheck, Disc, ChevronRight, Clock, Layers, Sparkles, Plus, Check, MoreHorizontal, Copy, Play, Share2, ListPlus, ListMusic, BookOpen, Tag, Star, Globe } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Disc, ChevronRight, Clock, Layers, Sparkles, Plus, Check, MoreHorizontal, Copy, Play, Share2, ListPlus, ListMusic, BookOpen, Tag, MessageSquareText, Globe } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { extractAdaptivePalette } from "@/lib/colorExtractor";
 import {
@@ -70,7 +70,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
         { id: 'tracks', label: 'Tracks', count: tracks.length, icon: ListMusic },
         { id: 'about', label: 'About & Info', icon: BookOpen },
         { id: 'lore', label: 'Genres & Lore', icon: Tag },
-        { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
+        { id: 'reviews', label: 'Ratings & Reviews', icon: MessageSquareText },
         { id: 'links', label: 'Links & Editions', count: album?.editions?.length || undefined, icon: Globe },
     ], [tracks.length, album?.editions?.length]);
 
@@ -609,7 +609,7 @@ export default function AlbumDetailClient({ id, initialAlbum, initialTracks }) {
                     {[releaseYear, displayGenre, formattedTotalTime].filter(Boolean).join(" · ")}
                 </p>
 
-                {/* Golden Rate Button & 10-Star Rating Widget */}
+                {/* Golden Rate Button & Rating Widget */}
                 <div className="mt-3.5 flex items-center justify-center">
                     <UserRatingWidget
                         id={album.id || id}

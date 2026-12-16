@@ -48,7 +48,7 @@ export default function RatingPieChart({ rating, size = "md", className = "" }) 
   return (
     <div 
       className={`inline-flex items-center gap-3 px-3.5 py-1.5 rounded-2xl bg-[var(--theme-card)]/90 backdrop-blur-md border border-[var(--theme-border)] shadow-md ${className}`}
-      title={`Community Rating: ${rawStar.toFixed(1)} ★ × 2 = ${score10}/10 based on ${votesCount} votes`}
+      title={`Community Rating: ${score10}/10 based on ${votesCount} votes`}
     >
       {/* Circular Pie Chart SVG */}
       <div className="relative w-11 h-11 flex-shrink-0 flex items-center justify-center">

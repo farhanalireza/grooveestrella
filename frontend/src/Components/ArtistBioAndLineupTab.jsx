@@ -1,6 +1,7 @@
 // src/Components/ArtistBioAndLineupTab.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import React, { useMemo } from "react";
 import Link from "next/link";
 import {
@@ -324,7 +325,7 @@ export default function ArtistBioAndLineupTab({
               <span>Origin / Country</span>
             </span>
             <p className="text-sm sm:text-base font-bold text-[var(--theme-fg)]">
-              {artist.country || artist.area || "Global"}
+              <CountryFlag country={artist.country || artist.area} />
             </p>
           </div>
 

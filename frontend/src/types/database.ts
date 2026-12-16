@@ -107,7 +107,7 @@ export interface Database {
           id?: string;
           user_id: string;
           entity_id: string;
-          rating_type: 'score' | 'stars';
+          rating_type: 'stars';
           score: number;
           review?: string | null;
           listened_date?: string | null;
@@ -119,7 +119,7 @@ export interface Database {
           id?: string;
           user_id?: string;
           entity_id?: string;
-          rating_type?: 'score' | 'stars';
+          rating_type?: 'stars';
           score?: number;
           review?: string | null;
           listened_date?: string | null;
@@ -269,9 +269,7 @@ export interface Database {
           title: string;
           artist_credit: string | null;
           total_ratings: number;
-          avg_stars: number | null;
-          avg_score: number | null;
-          normalized_score_100: number | null;
+          avg_rating_10: number | null;
         };
       };
       entity_official_badges: {

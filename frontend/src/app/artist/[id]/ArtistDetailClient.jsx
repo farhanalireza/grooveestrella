@@ -1,10 +1,11 @@
 // src/app/artist/[id]/ArtistDetailClient.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import { useEffect, useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, MapPin, Calendar, ListMusic, BookOpen, Tag, Star, Globe, Disc } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, MapPin, Calendar, ListMusic, BookOpen, Tag, MessageSquareText, Globe, Disc } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { extractAdaptivePalette, extractEdgeColors } from "@/lib/colorExtractor";
 import dynamic from "next/dynamic";
@@ -82,7 +83,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
             { id: 'music', label: 'Music', icon: Music },
             { id: 'about', label: isGrp ? 'Bio & Lineup' : 'Bio & Details', icon: BookOpen },
             { id: 'lore', label: 'Genres & Roots', icon: Tag },
-            { id: 'reviews', label: 'Ratings & Reviews', icon: Star },
+            { id: 'reviews', label: 'Ratings & Reviews', icon: MessageSquareText },
             { id: 'links', label: 'External Links', count: extCount, icon: Globe },
         ];
     }, [artist?.type, artist?.isGroup, artist?.externalLinks]);
@@ -125,6 +126,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 id: artist.id || id,
                 title: artist.name,
                 name: artist.name,
+                country: artist.country,
                 spoURL: artist.external_urls?.spotify || `https://open.spotify.com/search/${encodeURIComponent(artist.name + ' artist')}`,
                 YTURL: `https://www.youtube.com/results?search_query=${encodeURIComponent(artist.name)}`,
                 image: artist.images?.[0]?.url || artist.coverArt || artist.url,
@@ -135,7 +137,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
             savedArtists.push(newArtist);
             localStorage.setItem("savedArtists", JSON.stringify(savedArtists));
             setSaved(true);
-            toast.success(`"${artist.name}" saved to library! 🎙️`);
+            toast.success(`"${artist.name}" saved to library!`);
         }
     };
 
@@ -441,12 +443,12 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         {artist.country && artist.country !== 'Global' ? (
                             <div className="flex items-center gap-1.5">
                                 <MapPin size={14} className="text-[var(--theme-accent)] shrink-0" />
-                                <span>{artist.area ? `${artist.area}, ` : ""}{artist.country}</span>
+                                <span>{artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} /></span>
                             </div>
                         ) : artist.area ? (
                             <div className="flex items-center gap-1.5">
                                 <MapPin size={14} className="text-[var(--theme-accent)] shrink-0" />
-                                <span>{artist.area}</span>
+                                <span><CountryFlag country={artist.area} /></span>
                             </div>
                         ) : null}
 
@@ -570,12 +572,12 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             {artist.country && artist.country !== 'Global' ? (
                                 <div className="flex items-center gap-1.5">
                                     <MapPin size={15} className="text-[var(--theme-accent)] shrink-0" />
-                                    <span>{artist.area ? `${artist.area}, ` : ""}{artist.country}</span>
+                                    <span>{artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} /></span>
                                 </div>
                             ) : artist.area ? (
                                 <div className="flex items-center gap-1.5">
                                     <MapPin size={15} className="text-[var(--theme-accent)] shrink-0" />
-                                    <span>{artist.area}</span>
+                                    <span><CountryFlag country={artist.area} /></span>
                                 </div>
                             ) : null}
 

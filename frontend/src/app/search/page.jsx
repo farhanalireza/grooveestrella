@@ -1,6 +1,7 @@
 // src/app/search/page.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import useLocalText from '@/hooks/useLocalText';
@@ -111,7 +112,7 @@ function Explore({ params }) {
                                     <span className="text-[var(--theme-accent)] mr-2">{trending.length ? i+1 : '✦'}</span>{name}
                                 </button>)}
                         </div>
-                        {trending.length > 0 && <p className="text-xs text-[var(--theme-muted)] mt-2">From Apple Music’s most played songs in the US</p>}
+                        {trending.length > 0 && <p className="text-xs text-[var(--theme-muted)] mt-2">Apple Music’s most played songs · <CountryFlag country="US" /></p>}
                     </section>
                     <section>
                         <h2 className="text-xl font-bold mb-3">Explore by genre</h2>

@@ -1,6 +1,7 @@
 // src/Components/ArtistDetailsDrawer.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -148,7 +149,7 @@ export default function ArtistDetailsDrawer({
                     {artist.area || artist.country ? (
                       <span className="flex items-center gap-1">
                         <MapPin size={12} />
-                        {artist.area ? `${artist.area}, ` : ""}{artist.country || "Global"}
+                        {artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} />
                       </span>
                     ) : null}
                     {beginYear && (
@@ -529,7 +530,7 @@ export default function ArtistDetailsDrawer({
                         {isGroup ? "Origin Country" : "Country of Citizenship"}
                       </span>
                       <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                        {artist.country || "Global"}
+                        <CountryFlag country={artist.country} />
                       </p>
                     </div>
 
@@ -539,7 +540,7 @@ export default function ArtistDetailsDrawer({
                           {isGroup ? "Formed In / Base" : "Birthplace / Area"}
                         </span>
                         <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                          {artist.area}
+                          <CountryFlag country={artist.area} />
                         </p>
                       </div>
                     )}

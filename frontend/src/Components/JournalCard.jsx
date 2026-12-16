@@ -1,10 +1,11 @@
 // src/Components/JournalCard.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
+import { scoreOf } from "@/lib/journalView";
 import React from "react";
 import Link from "next/link";
 import {
-  Star,
   Calendar,
   Edit3,
   Trash2,
@@ -42,8 +43,9 @@ export default function JournalCard({
 
   const targetHref = entry.targetId ? `/${entityType}/${entry.targetId}` : "#";
   const hasReview = Boolean(entry.review && entry.review.trim().length > 0);
-  const hasRating = Number(entry.rating) > 0;
-  const isMasterpiece = Number(entry.rating) >= 9;
+  const score = scoreOf(entry);
+  const hasRating = score > 0;
+  const isMasterpiece = score >= 9;
   const moodBadge = formatMoodBadge(entry.mood);
 
   const formattedDate = entry.date
@@ -66,7 +68,7 @@ export default function JournalCard({
       } ${className}`}
     >
       <div className="flex flex-col gap-5">
-        {/* ROW 1: Date + Mood (Left) & ★ Rating Badge (Right) */}
+        {/* ROW 1: Date + Mood (Left) & Rating Badge (Right) */}
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2.5 flex-wrap min-w-0">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--theme-muted)]">
@@ -113,20 +115,8 @@ export default function JournalCard({
                   : "bg-[var(--theme-surface)] border-[var(--theme-border)] text-[var(--theme-muted)]"
               }`}
             >
-              <Star
-                size={13}
-                fill={hasRating ? "currentColor" : "none"}
-                className={hasRating ? "text-amber-400" : "text-[var(--theme-muted)]"}
-              />
               {hasRating ? (
-                <>
-                  <span>{entry.rating}/10</span>
-                  {entry.numericalScore > 0 && entry.ratingSystem === "score" && (
-                    <span className="text-[10px] text-amber-200/75 font-semibold ml-0.5">
-                      ({entry.numericalScore})
-                    </span>
-                  )}
-                </>
+                <span>{score}/10</span>
               ) : (
                 <span className="text-[11px] font-semibold">Unrated</span>
               )}
@@ -196,7 +186,7 @@ export default function JournalCard({
 
             {entry.subtitle && (
               <p className="text-xs sm:text-sm font-medium text-[var(--theme-muted)] truncate">
-                {entry.subtitle}
+                {entityType === "artist" ? <CountryFlag country={entry.subtitle} /> : entry.subtitle}
               </p>
             )}
 

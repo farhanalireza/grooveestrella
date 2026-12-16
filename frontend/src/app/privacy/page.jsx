@@ -93,7 +93,7 @@ export default function PrivacyPolicyPage() {
                 User Content
               </h3>
               <ul className="list-disc pl-5 text-sm text-[var(--theme-muted)] space-y-1.5 font-body">
-                <li><strong className="text-[var(--theme-fg)]">Ratings</strong>: Star ratings and scores you submit for music.</li>
+                <li><strong className="text-[var(--theme-fg)]">Ratings</strong>: Ratings you submit for music.</li>
                 <li><strong className="text-[var(--theme-fg)]">Journal entries and reviews</strong>: Written logs, notes, and music reflections.</li>
                 <li><strong className="text-[var(--theme-fg)]">Lists and other content</strong>: Curated listening lists, favorites, and library pins you create.</li>
               </ul>
@@ -141,7 +141,7 @@ export default function PrivacyPolicyPage() {
             <div className="p-4 rounded-2xl bg-amber-400/10 border border-amber-400/25 space-y-2">
               <p className="text-xs font-bold text-amber-300 uppercase tracking-wider">Please note:</p>
               <ul className="list-disc pl-5 text-xs text-amber-200/90 space-y-1 font-body">
-                <li><strong className="text-white">Star ratings are always public.</strong></li>
+                <li><strong className="text-white">Ratings are always public.</strong></li>
                 <li><strong className="text-white">Journal entries</strong> you mark as public will be visible to other users and appear as reviews on relevant pages.</li>
                 <li>Your <strong className="text-white">username and profile information</strong> are visible according to your settings.</li>
               </ul>

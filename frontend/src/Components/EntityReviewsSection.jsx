@@ -8,7 +8,6 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Star,
   Award,
   MessageSquare,
   Calendar,
@@ -43,9 +42,6 @@ export default function EntityReviewsSection({
       total_reviews: 0,
       total_ratings_only: 0,
       total_activity: 0,
-      avg_stars: null,
-      avg_score: null,
-      normalized_score_100: null,
       avg_rating_10: null,
     }
   );
@@ -118,13 +114,7 @@ export default function EntityReviewsSection({
 
     try {
       // Check local user rating
-      let localScore = 0;
-      let localSystem = "stars";
-      if (rawLocalRating) {
-        const parsed = JSON.parse(rawLocalRating);
-        localScore = typeof parsed === "number" ? parsed : parsed?.system === "score" ? (parsed.numericalScore ?? parsed.score) / 10 : parsed?.score || 0;
-        localSystem = parsed?.system || "stars";
-      }
+      const localScore = rawLocalRating ? scoreOf(JSON.parse(rawLocalRating)) : 0;
 
       // Check local journal log
       let localLog = null;
@@ -164,8 +154,6 @@ export default function EntityReviewsSection({
           displayName: currentDisplayName,
           avatarUrl: currentAvatar,
           rating: activeLocalScore ? Number(activeLocalScore) : null,
-          numericalScore: localLog?.numericalScore || (activeLocalScore ? activeLocalScore * 10 : null),
-          ratingSystem: localLog?.ratingSystem || localSystem,
           reviewText: activeLocalReview ? activeLocalReview.trim() : null,
           hasReview: Boolean(activeLocalReview && activeLocalReview.trim()),
           mood: localLog?.mood || null,
@@ -233,12 +221,7 @@ export default function EntityReviewsSection({
       ? (ratedItems.reduce((acc, r) => acc + r.rating, 0) / ratedItems.length).toFixed(1)
       : null;
 
-  const avgRatingDisplay =
-    summary?.avg_rating_10 !== null && summary?.avg_rating_10 !== undefined
-      ? Number(summary.avg_rating_10).toFixed(1)
-      : summary?.normalized_score_100 !== null && summary?.normalized_score_100 !== undefined
-      ? (Number(summary.normalized_score_100) / 10).toFixed(1)
-      : liveAvg;
+  const avgRatingDisplay = summary?.avg_rating_10 ? Number(summary.avg_rating_10).toFixed(1) : liveAvg;
 
   const displayTotalRatings = Math.max(Number(summary?.total_ratings || 0), totalRatingsCount);
 
@@ -282,7 +265,6 @@ export default function EntityReviewsSection({
         {/* Community score */}
         <div className="p-5 rounded-3xl bg-gradient-to-br from-amber-400/15 to-[var(--theme-surface)] space-y-2 shadow-sm">
           <div className="flex items-center gap-2 text-amber-300 text-xs font-bold uppercase tracking-wider">
-            <Star size={14} fill="currentColor" />
             <span>Community score</span>
           </div>
 
@@ -564,9 +546,7 @@ export default function EntityReviewsSection({
                           className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/35 text-amber-300 text-xs font-black shadow-xs"
                           title={`Score: ${rev.rating}/10`}
                         >
-                          <Star size={13} fill="currentColor" className="text-amber-400" />
                           <span>{rev.rating}/10</span>
-                          {rev.rating === 10 && <span className="text-xs">👑</span>}
                         </div>
                       )}
                     </div>

@@ -1,13 +1,13 @@
 // src/Components/RatingAndJournalModal.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import JournalTag from "./JournalTag";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   X,
-  Star,
   BookOpen,
   Calendar,
   Sparkles,
@@ -24,18 +24,9 @@ import { toast } from "@/lib/toast";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 
-const RATING_DESCRIPTORS = {
-  1: { label: "Appalling", mood: "Unlistenable" },
-  2: { label: "Terrible", mood: "Heavy flaws" },
-  3: { label: "Bad", mood: "Disappointing" },
-  4: { label: "Subpar", mood: "Below average" },
-  5: { label: "Mediocre", mood: "Mixed execution" },
-  6: { label: "Decent", mood: "Enjoyable listen" },
-  7: { label: "Good", mood: "Solid release" },
-  8: { label: "Great", mood: "Memorable & strong" },
-  9: { label: "Excellent", mood: "Outstanding work" },
-  10: { label: "Masterpiece 👑", mood: "Timeless perfection" },
-};
+import RatingSlider from "@/Components/RatingSlider";
+import { scoreOf } from "@/lib/journalView";
+import { saveRating } from "@/lib/supabase/saveRating";
 
 const SUGGESTED_MOODS = [
   "Late night headphones",
@@ -58,17 +49,14 @@ export default function RatingAndJournalModal({
   year = null,
   itemYear = null,
   initialRating = 0,
+  draftRating = null,
   initialReview = "",
   journalEntryId = null,
 }) {
   const { user } = useSupabaseAuth();
   const [mounted, setMounted] = useState(false);
 
-  // Rating modes: 'stars' (1-10) or 'score' (0-100)
-  const [ratingSystem, setRatingSystem] = useState("stars");
-  const [starRating, setStarRating] = useState(initialRating || 0);
-  const [hoverRating, setHoverRating] = useState(0);
-  const [scoreRating, setScoreRating] = useState(initialRating ? initialRating * 10 : 80);
+  const [rating, setRating] = useState(initialRating);
 
   const [reflection, setReflection] = useState(initialReview || "");
   const [moodContext, setMoodContext] = useState("");
@@ -102,22 +90,8 @@ export default function RatingAndJournalModal({
     try {
       // 1. Load user rating from localStorage
       const rawRating = localStorage.getItem(ratingStorageKey);
-      let currentScore = 0;
-      if (rawRating) {
-        const parsed = JSON.parse(rawRating);
-        currentScore = typeof parsed === "number" ? parsed : (parsed?.score || 0);
-        if (parsed?.system) setRatingSystem(parsed.system);
-        if (parsed?.system === "score") {
-          setScoreRating(parsed.numericalScore ?? parsed.score);
-          setStarRating(Math.round((parsed.numericalScore ?? parsed.score) / 10));
-        } else {
-          setStarRating(currentScore);
-          setScoreRating(currentScore ? currentScore * 10 : 80);
-        }
-      } else if (initialRating) {
-        setStarRating(initialRating);
-        setScoreRating(initialRating * 10);
-      }
+      const currentScore = rawRating ? scoreOf(JSON.parse(rawRating)) : initialRating;
+      setRating(draftRating ?? currentScore);
 
       // 2. Load existing journal entry if any
       const rawJournal = localStorage.getItem("groove_journal_logs");
@@ -136,11 +110,7 @@ export default function RatingAndJournalModal({
             const rawDate = match.date || match.listened_date;
             setEntryDate(rawDate.split("T")[0]);
           }
-          if (match.rating && !currentScore) {
-            setStarRating(match.rating);
-            setScoreRating(match.numericalScore || match.rating * 10);
-            setRatingSystem(match.ratingSystem || "stars");
-          }
+          if (draftRating == null && !currentScore) setRating(scoreOf(match));
         } else {
           setExistingJournalEntry(null);
           setReflection(initialReview || "");
@@ -190,25 +160,14 @@ export default function RatingAndJournalModal({
                 if (cloudEntry.mood) setMoodContext(cloudEntry.mood);
                 if (cloudEntry.listened_date) setEntryDate(cloudEntry.listened_date.split("T")[0]);
                 if (cloudEntry.is_public !== undefined) setIsPublic(cloudEntry.is_public);
-                if (cloudEntry.user_ratings) {
-                  const ur = cloudEntry.user_ratings;
-                  if (ur.rating_type === "stars") {
-                    setStarRating(ur.score);
-                    setScoreRating(ur.score * 10);
-                    setRatingSystem("stars");
-                  } else {
-                    setScoreRating(ur.score);
-                    setStarRating(Math.round(ur.score / 10));
-                    setRatingSystem("score");
-                  }
-                }
+                if (draftRating == null && cloudEntry.user_ratings) setRating(scoreOf(cloudEntry.user_ratings));
               }
             }
           } catch (_) {}
         })();
       }
     } catch (_) {}
-  }, [isOpen, id, type, journalEntryId, ratingStorageKey, initialRating, initialReview, user]);
+  }, [isOpen, id, type, journalEntryId, ratingStorageKey, initialRating, draftRating, initialReview, user]);
 
   // Handle escape key
   useEffect(() => {
@@ -221,28 +180,8 @@ export default function RatingAndJournalModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  const activeDescriptor = useMemo(() => {
-    const activeScore = hoverRating || starRating;
-    return RATING_DESCRIPTORS[activeScore] || null;
-  }, [hoverRating, starRating]);
-
-  const handleClearRating = () => {
-    setStarRating(0);
-    setScoreRating(0);
-    try {
-      localStorage.removeItem(ratingStorageKey);
-      window.dispatchEvent(
-        new CustomEvent("groove-rating-changed", {
-          detail: { id, type, score: 0 },
-        })
-      );
-      toast.info("Rating cleared");
-    } catch (_) {}
-  };
-
   const handleSave = async () => {
-    const activeScore = ratingSystem === "stars" ? starRating : scoreRating;
-    if (activeScore === 0 && !reflection.trim()) {
+    if (rating === 0 && !reflection.trim()) {
       toast.warning("Please choose a rating or write a review note.");
       return;
     }
@@ -250,13 +189,11 @@ export default function RatingAndJournalModal({
     setIsSaving(true);
     try {
       // 1. Save user rating to localStorage
-      if (activeScore > 0) {
+      if (rating > 0) {
         localStorage.setItem(
           ratingStorageKey,
           JSON.stringify({
-            score: activeScore,
-            numericalScore: scoreRating,
-            system: ratingSystem,
+            score: rating,
             updatedAt: Date.now(),
           })
         );
@@ -266,7 +203,7 @@ export default function RatingAndJournalModal({
 
       window.dispatchEvent(
         new CustomEvent("groove-rating-changed", {
-          detail: { id, type, score: activeScore, numericalScore: scoreRating, system: ratingSystem },
+          detail: { id, type, score: rating },
         })
       );
 
@@ -286,9 +223,7 @@ export default function RatingAndJournalModal({
         title: title || "Untitled",
         subtitle: subtitle || "",
         image: image || "",
-        rating: starRating,
-        numericalScore: scoreRating,
-        ratingSystem,
+        rating,
         date: entryDate,
         review: reflection.trim(),
         mood: moodContext.trim(),
@@ -360,26 +295,8 @@ export default function RatingAndJournalModal({
           }
 
           if (entityRecordId) {
-            let ratingRecordId = null;
-            if (activeScore > 0) {
-              const { data: ratingData } = await supabase
-                .from("user_ratings")
-                .upsert(
-                  {
-                    user_id: user.id,
-                    entity_id: entityRecordId,
-                    rating_type: ratingSystem,
-                    score: ratingSystem === "stars" ? starRating : scoreRating,
-                    review: isPublic ? reflection.trim() || null : null,
-                    listened_date: entryDate,
-                    is_public: true,
-                  },
-                  { onConflict: "user_id,entity_id,rating_type" }
-                )
-                .select("id")
-                .single();
-              if (ratingData) ratingRecordId = ratingData.id;
-            }
+            const ratingRecordId = await saveRating(supabase, user.id, entityRecordId, rating, entryDate,
+              isPublic ? reflection.trim() || null : null);
 
             const { data: existingJournals } = await supabase
               .from("journals")
@@ -430,11 +347,7 @@ export default function RatingAndJournalModal({
         })
       );
 
-      toast.success(
-        starRating > 0 || scoreRating > 0
-          ? `Rated & saved to your Music Journal! 📓✨`
-          : `Note saved to your Music Journal! 📓`
-      );
+      toast.success("Saved to your Music Journal");
       onClose();
     } catch (err) {
       console.error("Failed to save journal log:", err);
@@ -517,7 +430,7 @@ export default function RatingAndJournalModal({
                 {title}
               </h3>
               <p className="text-[11px] text-[var(--theme-muted)] truncate">
-                {subtitle || (type === "artist" ? "Artist" : type === "track" ? "Song" : "Album")}
+                {type === "artist" && subtitle ? <CountryFlag country={subtitle} /> : subtitle || (type === "artist" ? "Artist" : type === "track" ? "Song" : "Album")}
                 {effectiveYear ? ` · ${effectiveYear}` : ""}
               </p>
             </div>
@@ -530,182 +443,7 @@ export default function RatingAndJournalModal({
         <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1">
           {/* SECTION A: YOUR RATING (Most Important Section) */}
           <div className="p-4 sm:p-5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]/70 space-y-3.5 shadow-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-extrabold tracking-tight text-[var(--theme-fg)] flex items-center gap-1.5">
-                  <Star size={15} className="text-amber-400 fill-amber-400" />
-                  <span>Your Rating</span>
-                </span>
-                <span className="text-[10px] text-emerald-400 font-bold bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                  Always public
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {/* 10 Stars vs 0-100 Switcher */}
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--theme-card)] border border-[var(--theme-border)]">
-                  <button
-                    type="button"
-                    onClick={() => setRatingSystem("stars")}
-                    className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                      ratingSystem === "stars"
-                        ? "bg-amber-400 text-zinc-950 shadow-xs"
-                        : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
-                    }`}
-                  >
-                    10 Stars
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRatingSystem("score")}
-                    className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer ${
-                      ratingSystem === "score"
-                        ? "bg-amber-400 text-zinc-950 shadow-xs"
-                        : "text-[var(--theme-muted)] hover:text-[var(--theme-fg)]"
-                    }`}
-                  >
-                    0–100
-                  </button>
-                </div>
-
-                {(starRating > 0 || scoreRating > 0) && (
-                  <button
-                    type="button"
-                    onClick={handleClearRating}
-                    className="text-xs font-semibold text-rose-400 hover:text-rose-300 hover:underline cursor-pointer ml-1"
-                  >
-                    Clear Rating
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* 10-Star Rating Grid (Big, Satisfying Stars) */}
-            {ratingSystem === "stars" ? (
-              <div className="space-y-3">
-                <div
-                  className="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2 pt-1"
-                  onMouseLeave={() => setHoverRating(0)}
-                >
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => {
-                    const isSelected = (hoverRating || starRating) >= star;
-                    const isSelectedExact = (hoverRating || starRating) === star;
-
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        onMouseEnter={() => setHoverRating(star)}
-                        onClick={() => {
-                          setStarRating(star);
-                          setScoreRating(star * 10);
-                        }}
-                        className={`p-2 sm:p-2.5 rounded-xl transition-all duration-150 flex flex-col items-center justify-center gap-1 cursor-pointer border active:scale-90 hover:scale-110 ${
-                          isSelectedExact
-                            ? "bg-amber-400/20 border-amber-400/60 shadow-[0_0_12px_rgba(251,191,36,0.35)]"
-                            : isSelected
-                            ? "bg-amber-400/10 border-amber-400/30"
-                            : "bg-[var(--theme-card)]/80 hover:bg-[var(--theme-card)] border-[var(--theme-border)]"
-                        }`}
-                        title={`Rate ${star} / 10`}
-                      >
-                        <Star
-                          size={24}
-                          fill={isSelected ? "currentColor" : "none"}
-                          className={`transition-all duration-150 ${
-                            isSelected
-                              ? "text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.8)]"
-                              : "text-zinc-600 hover:text-amber-200"
-                          }`}
-                        />
-                        <span
-                          className={`text-xs font-sans font-bold transition-colors ${
-                            isSelectedExact
-                              ? "text-amber-300 font-extrabold"
-                              : "text-[var(--theme-muted)]/75"
-                          }`}
-                        >
-                          {star}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Live Feedback Label (Special Delight for 10/10 Masterpiece) */}
-                {(hoverRating > 0 || starRating > 0) ? (
-                  (hoverRating === 10 || starRating === 10) ? (
-                    <div className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500/20 via-yellow-400/25 to-amber-500/20 border border-amber-400/50 shadow-[0_0_15px_rgba(251,191,36,0.25)] flex items-center justify-between text-xs animate-fade-in">
-                      <div className="flex items-center gap-2">
-                        <Sparkles size={16} className="text-amber-400 animate-spin-slow" />
-                        <span className="font-black text-amber-300 text-sm">
-                          10/10 · Masterpiece 👑
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-bold text-amber-200/90 uppercase tracking-wide">
-                        Timeless Perfection
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="px-4 py-2.5 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] text-xs flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-extrabold text-amber-300 text-sm">
-                          {hoverRating || starRating}/10
-                        </span>
-                        <span className="text-[var(--theme-fg)] font-bold">
-                          {activeDescriptor?.label}
-                        </span>
-                        {activeDescriptor?.mood && (
-                          <span className="text-[11px] text-[var(--theme-muted)] hidden sm:inline">
-                            · {activeDescriptor.mood}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  )
-                ) : (
-                  <div className="px-4 py-2.5 rounded-xl bg-[var(--theme-card)] border border-[var(--theme-border)] text-xs text-[var(--theme-muted)]">
-                    Tap a star to score this release from 1 to 10.
-                  </div>
-                )}
-              </div>
-            ) : (
-              /* 0-100 Critic Score Slider */
-              <div className="space-y-3 pt-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-[var(--theme-muted)] font-medium">
-                    Critic Score (0-100)
-                  </span>
-                  <div className="flex items-baseline gap-1 font-sans">
-                    <span className="text-2xl font-black text-amber-300">
-                      {scoreRating}
-                    </span>
-                    <span className="text-xs text-[var(--theme-muted)]">/ 100</span>
-                  </div>
-                </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="1"
-                  value={scoreRating}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    setScoreRating(val);
-                    setStarRating(Math.round(val / 10));
-                  }}
-                  className="w-full h-2 rounded-lg bg-[var(--theme-card)] appearance-none cursor-pointer accent-amber-400"
-                />
-
-                <div className="flex justify-between text-[10px] text-[var(--theme-muted)] font-sans">
-                  <span>0 (Unlistenable)</span>
-                  <span>50 (Average)</span>
-                  <span>75 (Solid)</span>
-                  <span>100 (Masterpiece)</span>
-                </div>
-              </div>
-            )}
+            <RatingSlider value={rating} onChange={setRating} onClear={() => setRating(0)} />
           </div>
 
           {/* SECTION B: LISTENED DATE */}
@@ -856,7 +594,7 @@ export default function RatingAndJournalModal({
             </div>
 
             <p className="text-[11px] text-[var(--theme-muted)] pt-1">
-              * <strong className="text-[var(--theme-fg)]">Your star rating is always public</strong> and contributes to community averages.
+              * <strong className="text-[var(--theme-fg)]">Your rating is always public</strong> and contributes to community averages.
             </p>
           </div>
         </div>

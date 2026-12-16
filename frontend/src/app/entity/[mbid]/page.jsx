@@ -1,4 +1,5 @@
 // src/app/entity/[mbid]/page.jsx
+import CountryFlag from "@/Components/CountryFlag";
 import React from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,13 +8,13 @@ import {
   User,
   Music,
   Calendar,
-  Star,
   Award,
   BookOpen,
   ArrowRight,
   Sparkles,
   ExternalLink,
 } from "lucide-react";
+import { communityScore } from "@/lib/journalView";
 import { getOrFetchMusicEntity, getEntityRatingsSummary } from "@/lib/supabase/musicEntities";
 import { getEntityPublicReviewsAndRatings } from "@/lib/supabase/journals";
 import UserRatingWidget from "@/Components/UserRatingWidget";
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }) {
   }
 
   return {
-    title: `${entity.title} by ${entity.artist_credit || "Various Artists"} | GrooveEstrella`,
+    title: entity.type === "artist" ? `${entity.title} | GrooveEstrella` : `${entity.title} by ${entity.artist_credit || "Various Artists"} | GrooveEstrella`,
     description: `Explore ${entity.title}, view community ratings, and log your thoughts in your Music Journal on GrooveEstrella.`,
   };
 }
@@ -47,6 +48,7 @@ export default async function EntityPage({ params, searchParams }) {
     getEntityRatingsSummary(mbid),
     getEntityPublicReviewsAndRatings(mbid),
   ]);
+  const average = communityScore(publicReviewsData.summary) ?? communityScore(ratingsSummary);
 
   const isAlbum = entity.type === "album" || entity.type === "release-group";
   const isArtist = entity.type === "artist";
@@ -89,7 +91,7 @@ export default async function EntityPage({ params, searchParams }) {
               </h1>
               {entity.artist_credit && (
                 <p className="text-lg sm:text-xl font-bold text-[var(--theme-muted)]">
-                  {entity.artist_credit}
+                  {isArtist ? <CountryFlag country={entity.artist_credit} /> : entity.artist_credit}
                 </p>
               )}
             </div>
@@ -134,34 +136,18 @@ export default async function EntityPage({ params, searchParams }) {
       </div>
 
       {/* Community Ratings & Journal Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="p-5 rounded-3xl bg-[var(--theme-card)]/70 border border-[var(--theme-border)] space-y-1">
           <span className="text-xs font-bold uppercase tracking-wider text-[var(--theme-muted)]">
             Community Rating
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black text-amber-300">
-              {publicReviewsData?.summary?.avg_rating_10
-                ? `${publicReviewsData.summary.avg_rating_10}/10`
-                : ratingsSummary.avg_stars
-                ? `${ratingsSummary.avg_stars}/10`
-                : "—"}
+              {average ? `${average}/10` : "—"}
             </span>
             <span className="text-xs text-[var(--theme-muted)]">
               ({ratingsSummary.total_ratings} {ratingsSummary.total_ratings === 1 ? "rating" : "ratings"})
             </span>
-          </div>
-        </div>
-
-        <div className="p-5 rounded-3xl bg-[var(--theme-card)]/70 border border-[var(--theme-border)] space-y-1">
-          <span className="text-xs font-bold uppercase tracking-wider text-[var(--theme-muted)]">
-            100-Point Normalized
-          </span>
-          <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-black text-amber-300">
-              {ratingsSummary.normalized_score_100 || ratingsSummary.avg_score || "—"}
-            </span>
-            <span className="text-xs text-[var(--theme-muted)]">/ 100</span>
           </div>
         </div>
 

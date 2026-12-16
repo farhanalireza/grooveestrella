@@ -1,3 +1,4 @@
+import CountryFlag from '../../src/components/CountryFlag';
 import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/artist/[id].js
 import React, { useState, useEffect, useMemo } from 'react';
@@ -325,10 +326,10 @@ export default function ArtistDetailScreen() {
             </View>
           )}
 
-          {/* Meta: Country · Followers · Score */}
-          <Text style={[styles.metaSubtitle, { color: colors.textSecondary }]}>
-            {artist?.country ? `${artist.country} · ` : ''}{followersCount} followers · Score: {popularityScore}
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
+            {!!artist?.country && <CountryFlag country={artist.country} />}
+            <Text style={[styles.metaSubtitle, { color: colors.textSecondary }]}>{followersCount} followers</Text>
+          </View>
 
           {/* Rating Pie Chart */}
           <View style={styles.ratingRow}>
@@ -613,7 +614,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '500',
     fontFamily: FONTS.body,
-    marginTop: 6,
     opacity: 0.75,
   },
   ratingRow: {

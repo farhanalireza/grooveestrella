@@ -1,3 +1,4 @@
+import { tenPointReview } from './ratings';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export const STORAGE_KEYS = {
@@ -440,12 +441,12 @@ export async function getUserReviews() {
   const unknown = legacy.filter(row => String(row.id).startsWith('usr-')).map(row => ({
     ...row, createdAt: Number(row.id.slice(4)), rating: row.score, comment: row.text,
   }));
-  return [...current, ...unknown].sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  return [...current, ...unknown].map(tenPointReview).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
 
 export async function addUserReview(entry) {
   const current = await getJson(STORAGE_KEYS.USER_REVIEWS, []);
-  return setJson(STORAGE_KEYS.USER_REVIEWS, [entry, ...current]);
+  return setJson(STORAGE_KEYS.USER_REVIEWS, [{ ...entry, ratingScale: 10 }, ...current]);
 }
 
 export const getCounts = async () => {

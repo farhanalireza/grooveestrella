@@ -1,6 +1,7 @@
 // src/Components/MusicLoreAndReviews.jsx
 "use client";
 
+import CountryFlag from "@/Components/CountryFlag";
 import React, { useState, useMemo } from "react";
 import { 
   ExternalLink, Tag, BookOpen,
@@ -11,11 +12,6 @@ import {
 import EntityReviewsSection from "./EntityReviewsSection";
 import DiscLoader from "./DiscLoader";
 
-function getCountryCode(code) {
-  if (!code || code === 'Global' || code === 'XW') return 'Worldwide';
-  if (code === 'XE') return 'Europe';
-  return code.toUpperCase();
-}
 
 export default function MusicLoreAndReviews({
   id,
@@ -230,7 +226,7 @@ export default function MusicLoreAndReviews({
                       <MapPin size={13} className="text-[var(--theme-accent)]" />
                       <span>Release Country</span>
                     </span>
-                    <p className="text-sm font-bold text-[var(--theme-fg)]">{releaseDetails.country}</p>
+                    <p className="text-sm font-bold text-[var(--theme-fg)]"><CountryFlag country={releaseDetails.country} /></p>
                   </div>
                 )}
                 {releaseDetails.format && (
@@ -617,13 +613,7 @@ export default function MusicLoreAndReviews({
                             </span>
                             {ed.countries && ed.countries.length > 0 ? (
                               ed.countries.slice(0, 5).map((c) => (
-                                <span
-                                  key={c}
-                                  className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] font-bold text-[var(--theme-fg)]/90"
-                                  title={c}
-                                >
-                                  <span>{getCountryCode(c)}</span>
-                                </span>
+                                <CountryFlag key={c} country={c} />
                               ))
                             ) : (
                               <span className="text-xs text-[var(--theme-muted)]">Global</span>
@@ -712,12 +702,7 @@ export default function MusicLoreAndReviews({
 
                                 <div className="flex-1 min-w-0 space-y-1">
                                   <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-base font-sans" title={pressing.country}>
-                                      {pressing.countryFlag}
-                                    </span>
-                                    <span className="font-bold text-[var(--theme-fg)]">
-                                      {pressing.country !== 'Global' && pressing.country !== 'XW' ? pressing.country : 'Worldwide'}
-                                    </span>
+                                    <CountryFlag country={pressing.country || pressing.countryCode} />
                                     <span className="px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[11px] font-semibold text-[var(--theme-fg)]/80">
                                       {pressing.format}
                                     </span>

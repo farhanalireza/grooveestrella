@@ -1,3 +1,4 @@
+import CountryFlag from '../../src/components/CountryFlag';
 import ArtworkSkeleton from '../../src/components/ArtworkSkeleton';
 // mobile/app/album/[id].js
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -262,7 +263,7 @@ export default function AlbumDetailScreen() {
 
       if (v.isOriginal || (originalYear && v.year === originalYear)) {
         eraKey = 'original';
-        eraName = `★ Original Release (${originalYear || 'Classic'})`;
+        eraName = `Original Release (${originalYear || 'Classic'})`;
         order = 1;
       } else if (v.year && v.year < 1980) {
         eraKey = '1970s';
@@ -624,9 +625,10 @@ export default function AlbumDetailScreen() {
                             isSelected && { backgroundColor: 'rgba(232, 168, 124, 0.2)', borderColor: colors.accent },
                           ]}
                         >
-                          <Text style={[styles.regionalPillText, { color: isSelected ? colors.accent : colors.textSecondary }]}>
-                            {item.country || 'Global'}{item.year ? ` (${item.year})` : ''}
-                          </Text>
+                          <CountryFlag country={item.country} />
+                          {!!item.year && <Text style={[styles.regionalPillText, { color: isSelected ? colors.accent : colors.textSecondary }]}>
+                            {item.year}
+                          </Text>}
                         </TouchableOpacity>
                       );
                     })}
@@ -1052,6 +1054,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   regionalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,

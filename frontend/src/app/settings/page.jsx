@@ -15,7 +15,6 @@ import {
   Volume2,
   Music,
   Disc,
-  Star,
   Globe,
   Lock,
   Download,
@@ -23,7 +22,6 @@ import {
   RefreshCw,
   LogOut,
   SlidersHorizontal,
-  Sliders,
   Check,
   Shield,
   User,
@@ -79,7 +77,6 @@ export default function SettingsPage() {
 
   // Preferences State
   const [favoriteGenres, setFavoriteGenres] = useState([]);
-  const [preferredRatingSystem, setPreferredRatingSystem] = useState("stars"); // 'stars' | 'score'
   const [defaultIsPublic, setDefaultIsPublic] = useState(true);
   const [preferredPlatform, setPreferredPlatform] = useState("none");
   const [showVinylSides, setShowVinylSides] = useState(true);
@@ -94,9 +91,6 @@ export default function SettingsPage() {
       else if (profile?.onboarding_data?.genres || profile?.onboarding_data?.favorite_genres) {
         setFavoriteGenres(profile.onboarding_data.genres || profile.onboarding_data.favorite_genres);
       }
-
-      const storedRating = localStorage.getItem("groove_rating_system");
-      if (storedRating) setPreferredRatingSystem(storedRating);
 
       const storedPublic = localStorage.getItem("groove_journal_default_public");
       if (storedPublic !== null) setDefaultIsPublic(storedPublic === "true");
@@ -129,7 +123,6 @@ export default function SettingsPage() {
     try {
       localStorage.setItem("groove_favorite_genres", JSON.stringify(favoriteGenres));
       localStorage.setItem("favoriteGenres", JSON.stringify(favoriteGenres));
-      localStorage.setItem("groove_rating_system", preferredRatingSystem);
       localStorage.setItem("groove_journal_default_public", String(defaultIsPublic));
       localStorage.setItem("preferred_music_platform", preferredPlatform);
       localStorage.setItem("preferred_streaming_platform", preferredPlatform);
@@ -183,7 +176,6 @@ export default function SettingsPage() {
         },
         preferences: {
           favoriteGenres,
-          preferredRatingSystem,
           defaultIsPublic,
           preferredPlatform,
           showVinylSides,
@@ -360,60 +352,6 @@ export default function SettingsPage() {
                   </button>
                 );
               })}
-            </div>
-          </div>
-
-          {/* Rating Scale Preference */}
-          <div className="pt-4 border-t border-[var(--theme-border)]/40">
-            <label className="text-xs font-bold uppercase tracking-wider text-[var(--theme-muted)] block mb-2">
-              Preferred Rating Style
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setPreferredRatingSystem("stars");
-                  localStorage.setItem("groove_rating_system", "stars");
-                }}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-start gap-3 ${
-                  preferredRatingSystem === "stars"
-                    ? "bg-[var(--theme-surface)] border-[var(--theme-accent)] text-[var(--theme-fg)] ring-1 ring-[var(--theme-accent)]/30"
-                    : "bg-[var(--theme-surface)]/50 border-[var(--theme-border)] text-[var(--theme-muted)] hover:border-white/20"
-                }`}
-              >
-                <div className="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-400/30 flex items-center justify-center shrink-0 text-amber-300">
-                  <Star size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[var(--theme-fg)]">★ 10-Star Scale</h4>
-                  <p className="text-[11px] text-[var(--theme-muted)] mt-0.5">
-                    Classic Letterboxd & Critic standard with half-stars (1.0 to 10.0)
-                  </p>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setPreferredRatingSystem("score");
-                  localStorage.setItem("groove_rating_system", "score");
-                }}
-                className={`p-3 rounded-xl border text-left transition cursor-pointer flex items-start gap-3 ${
-                  preferredRatingSystem === "score"
-                    ? "bg-[var(--theme-surface)] border-[var(--theme-accent)] text-[var(--theme-fg)] ring-1 ring-[var(--theme-accent)]/30"
-                    : "bg-[var(--theme-surface)]/50 border-[var(--theme-border)] text-[var(--theme-muted)] hover:border-white/20"
-                }`}
-              >
-                <div className="w-8 h-8 rounded-lg bg-cyan-400/15 border border-cyan-400/30 flex items-center justify-center shrink-0 text-cyan-300">
-                  <Sliders size={16} />
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-[var(--theme-fg)]">0 – 100 Score Scale</h4>
-                  <p className="text-[11px] text-[var(--theme-muted)] mt-0.5">
-                    Metacritic & editorial score system with fine granularity
-                  </p>
-                </div>
-              </button>
             </div>
           </div>
 

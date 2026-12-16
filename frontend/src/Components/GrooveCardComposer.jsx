@@ -9,7 +9,7 @@ import {
     Share2, 
     Sparkles, 
     Palette, 
-    Star, 
+    Gauge,
     Calendar, 
     Sliders,
     QrCode,
@@ -755,7 +755,7 @@ export default function GrooveCardComposer({
     // Rating score calculation on 1-10 scale
     const score10 = useMemo(() => {
         if (ratingSource === 'custom') {
-            return Math.max(1, Math.min(10, Number(customRating.toFixed(1))));
+            return Math.max(0.1, Math.min(10, Number(customRating.toFixed(1))));
         }
         if (ratingSource === 'critic') {
             if (rating?.value !== undefined && rating?.value !== null) {
@@ -1117,7 +1117,7 @@ export default function GrooveCardComposer({
                         <>
                             <span style={{ color: textColors.faint }}>•</span>
                             <span className="font-bold flex items-center gap-0.5" style={{ color: ratingColor }}>
-                                ★ {score10}
+                                {score10}/10
                             </span>
                         </>
                     )}
@@ -1398,7 +1398,7 @@ export default function GrooveCardComposer({
 
                                 {/* Ratings Display Settings */}
                                 <div className="p-2.5 bg-white/5 rounded-2xl border border-white/10 space-y-2">
-                                    <ToggleSwitch checked={showRating} onChange={setShowRating} label="Music Rating" icon={<Star size={13} />} />
+                                    <ToggleSwitch checked={showRating} onChange={setShowRating} label="Music Rating" icon={<Gauge size={13} />} />
                                     {showRating && (
                                         <div className="space-y-2 pt-2 border-t border-white/10 px-1">
                                             <span className="text-[10px] text-white/40 font-semibold uppercase tracking-wider block">Placement</span>
@@ -1406,7 +1406,7 @@ export default function GrooveCardComposer({
                                                 {[
                                                     { id: 'corner', label: 'Corner Pie' },
                                                     { id: 'header', label: 'Header Pill' },
-                                                    { id: 'inline', label: 'Inline Star' },
+                                                    { id: 'inline', label: 'Inline score' },
                                                 ].map(rp => (
                                                     <button
                                                         key={rp.id}
@@ -1444,7 +1444,8 @@ export default function GrooveCardComposer({
                                                     <div className="flex items-center gap-2 pt-1">
                                                         <input
                                                             type="range"
-                                                            min={1}
+                                                            aria-label="Card rating out of 10"
+                                                            min={0.1}
                                                             max={10}
                                                             step={0.1}
                                                             value={customRating}
@@ -1452,7 +1453,7 @@ export default function GrooveCardComposer({
                                                             className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer bg-white/15 accent-[var(--theme-accent,#E8A87C)]"
                                                         />
                                                         <span className="text-xs font-bold min-w-[28px] text-right" style={{ color: customRating >= 8 ? '#10B981' : customRating >= 5 ? '#F59E0B' : '#EF4444' }}>
-                                                            {customRating.toFixed(1)}
+                                                            {customRating}/10
                                                         </span>
                                                     </div>
                                                 )}
@@ -1941,7 +1942,7 @@ export default function GrooveCardComposer({
                                                     : 'bg-white/5 text-white/70 hover:text-white border-white/10'
                                             }`}
                                         >
-                                            <Star size={14} />
+                                            <Gauge size={14} />
                                             <span className="text-[10px]">Rating Pie</span>
                                         </button>
                                         <button
@@ -2102,7 +2103,7 @@ export default function GrooveCardComposer({
                                     )}
                                     {showRating && ratingPlacement === 'header' && (
                                         <span className="px-1.5 py-0.5 rounded-full text-[8px] font-extrabold uppercase font-sans border" style={{ backgroundColor: ratingColor + '20', borderColor: ratingColor, color: ratingColor }}>
-                                            ★ {score10}
+                                            {score10}/10
                                         </span>
                                     )}
                                     <span className="text-[8px] font-semibold tracking-wider uppercase font-sans" style={{ color: textColors.faint }}>
@@ -2478,11 +2479,11 @@ export default function GrooveCardComposer({
 
                                     {/* Rating */}
                                     <div className="p-2.5 bg-white/5 rounded-2xl border border-white/10 space-y-2">
-                                        <ToggleSwitch checked={showRating} onChange={setShowRating} label="Music Rating" icon={<Star size={13} />} />
+                                        <ToggleSwitch checked={showRating} onChange={setShowRating} label="Music Rating" icon={<Gauge size={13} />} />
                                         {showRating && (
                                             <div className="space-y-2 pt-1.5 border-t border-white/10 px-1">
                                                 <div className="grid grid-cols-3 gap-1">
-                                                    {[{id:'corner',label:'Corner Pie'},{id:'header',label:'Header Pill'},{id:'inline',label:'Inline Star'}].map(rp => (
+                                                    {[{id:'corner',label:'Corner Pie'},{id:'header',label:'Header Pill'},{id:'inline',label:'Inline score'}].map(rp => (
                                                         <button key={rp.id} type="button" onClick={() => setRatingPlacement(rp.id)}
                                                             className={`py-1 text-[10px] font-semibold rounded-lg transition cursor-pointer text-center ${ratingPlacement === rp.id ? 'bg-white text-black font-bold shadow' : 'bg-white/5 text-white/60 hover:text-white'}`}>
                                                             {rp.label}
@@ -2501,9 +2502,9 @@ export default function GrooveCardComposer({
                                                     </div>
                                                     {ratingSource === 'custom' && (
                                                         <div className="flex items-center gap-2 pt-1">
-                                                            <input type="range" min={1} max={10} step={0.1} value={customRating} onChange={e => setCustomRating(Number(e.target.value))}
+                                                            <input type="range" aria-label="Card rating out of 10" min={0.1} max={10} step={0.1} value={customRating} onChange={e => setCustomRating(Number(e.target.value))}
                                                                 className="flex-1 h-1.5 rounded-full appearance-none cursor-pointer bg-white/15 accent-[var(--theme-accent,#E8A87C)]" />
-                                                            <span className="text-xs font-bold min-w-[28px] text-right" style={{ color: customRating >= 8 ? '#10B981' : customRating >= 5 ? '#F59E0B' : '#EF4444' }}>{customRating.toFixed(1)}</span>
+                                                            <span className="text-xs font-bold min-w-[28px] text-right" style={{ color: customRating >= 8 ? '#10B981' : customRating >= 5 ? '#F59E0B' : '#EF4444' }}>{customRating}/10</span>
                                                         </div>
                                                     )}
                                                 </div>
@@ -2796,7 +2797,7 @@ export default function GrooveCardComposer({
                                     <div className="space-y-2 pt-2 border-t border-white/10">
                                         <label className="text-xs font-bold uppercase tracking-wider text-white/60">Corner Widget</label>
                                         <div className="grid grid-cols-3 gap-2">
-                                            {[{id:'rating',label:'Rating Pie',icon:<Star size={14}/>},{id:'qr',label:'QR Code',icon:<QrCode size={14}/>},{id:'none',label:'None',icon:<EyeOff size={14}/>}].map(cw => (
+                                            {[{id:'rating',label:'Rating Pie',icon:<Gauge size={14}/>},{id:'qr',label:'QR Code',icon:<QrCode size={14}/>},{id:'none',label:'None',icon:<EyeOff size={14}/>}].map(cw => (
                                                 <button key={cw.id} type="button" onClick={() => setCornerWidget(cw.id)}
                                                     className={`p-2 rounded-xl border flex flex-col items-center gap-1 transition cursor-pointer text-center ${cornerWidget === cw.id ? 'bg-[var(--theme-accent,#E8A87C)] text-[#17020B] border-[var(--theme-accent,#E8A87C)] font-bold shadow-md' : 'bg-white/5 text-white/70 hover:text-white border-white/10'}`}>
                                                     {cw.icon}<span className="text-[10px]">{cw.label}</span>

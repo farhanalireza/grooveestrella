@@ -32,3 +32,21 @@ test('rating, review, entity and mood filters compose', () => {
   assert.deepEqual(journalView(entries, {mode:'reviewed',query:'verse',type:'track',mood:'Bright'}), [entries[2]]);
   assert.deepEqual(journalView(entries, {mode:'logs'}), [entries[1]]);
 });
+
+test('slider ratings survive local and cloud saves in tenths', () => {
+  for (const score of [0.1, 4, 7.9, 9.8, 10]) {
+    assert.equal(scoreOf({ score }), score);
+    assert.equal(scoreOf({ rating: score }), score);
+    assert.deepEqual(cloudScore({ rating_type: 'stars', score: String(score) }), { rating: score });
+  }
+  assert.equal(scoreOf({ score: 79 }), 0);
+  assert.equal(scoreOf(null), 0);
+});
+
+test('older web logs prefer the precise score over the rounded rating', () => {
+  assert.equal(scoreOf({ system: 'score', score: 98 }), 9.8);
+  assert.equal(scoreOf({ ratingSystem: 'score', numericalScore: 79, rating: 8 }), 7.9);
+  assert.equal(scoreOf({ ratingSystem: 'stars', numericalScore: 80, rating: 8 }), 8);
+  assert.equal(scoreOf({ system: 'score', score: 5 }), 0.5);
+  assert.equal(scoreOf(7), 7);
+});
