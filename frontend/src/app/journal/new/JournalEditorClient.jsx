@@ -1,6 +1,7 @@
 // src/app/journal/new/JournalEditorClient.jsx
 "use client";
 
+import { artistSummary, entitySubtitle } from "@/lib/places";
 import CountryFlag from "@/Components/CountryFlag";
 import JournalTag from "@/Components/JournalTag";
 import React, { useState, useEffect, useRef } from "react";
@@ -128,7 +129,7 @@ export default function JournalEditorClient() {
           year: null,
         }));
         const artists = JSON.parse(localStorage.getItem("savedArtists") || "[]").slice(0, 4).map(a => ({
-          mbid: a.id, type: "artist", title: a.title || a.name, image: a.image || "", subtitle: "",
+          mbid: a.id, type: "artist", title: a.title || a.name, image: a.image || "", subtitle: artistSummary(a),
         }));
         setSavedQuickPicks([...artists, ...albums, ...tracks].filter(x => isUuid(x.mbid)));
       } catch (_) {}
@@ -165,7 +166,7 @@ export default function JournalEditorClient() {
                 ...prev,
                 type: ent.type === "artist" || ent.type === "track" ? ent.type : "album",
                 title: ent.title || prev.title,
-                subtitle: ent.artist_credit || prev.subtitle,
+                subtitle: entitySubtitle(ent) || prev.subtitle,
                 image: ent.cover_art_url || prev.image,
                 year: ent.year || prev.year,
               }
@@ -333,7 +334,7 @@ export default function JournalEditorClient() {
       mbid: item.mbid || item.id,
       type: entitySearchType,
       title: item.title || item.name || "Untitled",
-      subtitle: artistStr,
+      subtitle: entitySearchType === "artist" ? artistSummary(item) : artistStr,
       image: item.coverArt || item.url || item.image || "",
       year: item.releaseYear || null,
     });
@@ -798,7 +799,7 @@ export default function JournalEditorClient() {
                             {item.title || item.name}
                           </div>
                           <div className="text-xs text-[var(--theme-muted)] truncate">
-                            {artStr || (entitySearchType === "artist" ? "Artist" : "")}
+                            {entitySearchType === "artist" ? <CountryFlag country={artistSummary(item) || "Artist"} /> : artStr}
                             {item.releaseYear ? ` · ${item.releaseYear}` : ""}
                           </div>
                         </div>
@@ -839,7 +840,7 @@ export default function JournalEditorClient() {
                             {pick.title}
                           </div>
                           <div className="text-[11px] text-[var(--theme-muted)] truncate">
-                            <JournalTag type={pick.type} /> {pick.subtitle}
+                            <JournalTag type={pick.type} /> {pick.type === "artist" && pick.subtitle ? <CountryFlag country={pick.subtitle} /> : pick.subtitle}
                           </div>
                         </div>
                       </button>

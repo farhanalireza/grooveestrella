@@ -1,4 +1,5 @@
 // LocallySavedSongs.jsx
+import { artistSummary } from "@/lib/places";
 import React, { useState, useEffect, useMemo } from 'react';
 import { TrackCard } from './CardComponents/TracksCard';
 import { AlbumCard } from './CardComponents/AlbumsCard';
@@ -313,6 +314,7 @@ const LocallySavedSongs = ({ initialSection = "songs" }) => {
             case "artists":
                 return data.map((artist, index) => (
                     <ArtistCard
+                        location={artistSummary(artist)}
                         key={`${artist.id || index}`}
                         followers={artist.followers}
                         url={artist.image}

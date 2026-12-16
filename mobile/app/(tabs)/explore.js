@@ -199,7 +199,7 @@ export default function ExploreScreen() {
               <Text style={{ color: colors.text, fontWeight: '600' }}>{name}</Text>
             </Pressable>)}
           </View>
-          {!!trending.length && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          {!!trending.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
             <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Apple Music’s most played songs</Text>
             <CountryFlag country="US" />
           </View>}

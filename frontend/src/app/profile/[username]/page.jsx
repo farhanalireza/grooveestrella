@@ -1,4 +1,5 @@
 // src/app/profile/[username]/page.jsx
+import { entitySubtitle } from "@/lib/places";
 import { cache } from "react";
 import { getPublicSupabaseClient } from "@/lib/supabase/publicServer";
 import { getUserPublicAverageRating, normalizeToTenScale } from "@/lib/supabase/journals";
@@ -58,7 +59,7 @@ const getPublicProfileData = cache(async (rawUsername) => {
           is_public,
           created_at,
           user_ratings ( score, rating_type ),
-          music_entities ( id, mbid, type, title, artist_credit, cover_art_url )
+          music_entities ( id, mbid, type, title, artist_credit, location:data->>location, cover_art_url )
         `)
         .eq("user_id", dbProfile.id)
         .eq("is_public", true)
@@ -99,7 +100,7 @@ const getPublicProfileData = cache(async (rawUsername) => {
               targetId: j.music_entities?.mbid,
               targetType: j.music_entities?.type || "album",
               title: j.music_entities?.title || "Untitled",
-              subtitle: j.music_entities?.artist_credit || "",
+              subtitle: entitySubtitle(j.music_entities),
               image: j.music_entities?.cover_art_url || "",
               rating: normalizedRating || 0,
               date: j.listened_date,

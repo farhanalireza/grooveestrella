@@ -20,6 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 export default function MusicLoreAndReviews({
   entityId: id,
   entityType: type,
+  entityLabel = null,
   entityTitle: title,
   entityImage: image,
   entityArtist: artist,
@@ -36,7 +37,7 @@ export default function MusicLoreAndReviews({
   const [userCommentInput, setUserCommentInput] = useState('');
 
   const [saving, setSaving] = useState(false);
-  const label = journalTypes[type]?.label || 'Music';
+  const label = entityLabel || journalTypes[type]?.label || 'Music';
 
   useEffect(() => {
     let active = true;
@@ -117,7 +118,7 @@ export default function MusicLoreAndReviews({
           <View style={styles.headerTitleRow}>
             <Ionicons name="book-outline" size={14} color={colors.accent} />
             <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-              {type.toUpperCase()} INFORMATION & LORE
+              {label.toUpperCase()} INFORMATION & LORE
             </Text>
           </View>
         </View>

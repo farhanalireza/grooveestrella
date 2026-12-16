@@ -1,3 +1,4 @@
+import { artistPlaces } from './places';
 import { recordingCredits } from './songDetails';
 // src/services/api.js
 import axios from 'axios';
@@ -169,11 +170,11 @@ export async function resolveArtistImage(artistName, mbid = null) {
 /**
  * Resolves authentic historical lore and biographies from Wikipedia REST API / Wikidata
  */
-export async function resolveWikipediaDescription(title, artist = '') {
+export async function resolveWikipediaDescription(title, artist = '', artistType = '') {
   const query = `${title || ''}`.trim();
   if (!query) return null;
 
-  const cacheKey = `wiki_${query.toLowerCase()}_${(artist || '').toLowerCase()}`;
+  const cacheKey = `wiki_${artistType}_${query.toLowerCase()}_${(artist || '').toLowerCase()}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
@@ -183,7 +184,11 @@ export async function resolveWikipediaDescription(title, artist = '') {
       headers: { 'User-Agent': USER_AGENT },
       timeout: 3500,
     });
-    if (sumRes.data?.extract && sumRes.data?.type !== 'disambiguation' && sumRes.data.extract.length > 50) {
+    const intro = sumRes.data?.extract?.split('. ')[0] || '';
+    const matchesType = !artistType || (/group|band|choir|orchestra/i.test(artistType)
+      ? /band|group|orchestra|choir|duo|trio|ensemble|collective|quartet/i.test(intro)
+      : /singer|musician|producer|rapper|composer|songwriter|vocalist|guitarist|artist|pianist|drummer|DJ/i.test(intro));
+    if (matchesType && sumRes.data?.extract && sumRes.data?.type !== 'disambiguation' && sumRes.data.extract.length > 50) {
       setCached(cacheKey, sumRes.data.extract);
       return sumRes.data.extract;
     }
@@ -325,7 +330,8 @@ export const searchCatalog = async (query = '', type = 'track', limit = 20) => {
             title: art.name,
             name: art.name,
             artist: art.name,
-            country: art.country || 'Global',
+            ...artistPlaces(art),
+            artistType: art.type,
             type: 'artist',
             genres: tags.slice(0, 5),
             image: coverUrl,
@@ -487,7 +493,7 @@ export const fetchAlbum = async (id, targetReleaseId = null) => {
         title: r.title,
         date: r.date || 'Unknown',
         year: year,
-        country: r.country || 'Global',
+        country: r.country || r['release-events']?.[0]?.area?.name || 'Global',
         status: r.status || 'Official',
         isOriginal: isOriginal,
         label: isOriginal
@@ -760,7 +766,7 @@ export const fetchArtist = async (id) => {
 
   try {
     const artistRes = await rateLimitedGet(`${MUSICBRAINZ_BASE}/artist/${cleanId}`, {
-      inc: 'tags+ratings+url-rels+annotation',
+      inc: 'tags+ratings+url-rels+artist-rels+annotation',
     });
     const artistData = artistRes.data;
     if (!artistData || !artistData.name) throw new Error('Artist not found');
@@ -770,9 +776,8 @@ export const fetchArtist = async (id) => {
     const tags = artistData.tags?.map((t) => t.name) || [];
 
     // Wiki description
-    const wikiDesc = await resolveWikipediaDescription(artistName);
-    const description = wikiDesc || artistData.annotation ||
-      `${artistName} is one of music history's celebrated and influential recording artists.`;
+    const wikiDesc = await resolveWikipediaDescription(artistName, '', artistData.type);
+    const description = wikiDesc || artistData.annotation || null;
 
     // 1. Fetch complete discography & releases (up to 100 release groups)
     const releaseGroupsRes = await rateLimitedGet(`${MUSICBRAINZ_BASE}/release-group`, {
@@ -915,7 +920,11 @@ export const fetchArtist = async (id) => {
 
     const formatted = {
       id: artistData.id,
-      country: artistData.country || null,
+      ...artistPlaces(artistData),
+      artistType: artistData.type,
+      gender: artistData.gender,
+      lifeSpan: artistData['life-span'],
+      memberships: (artistData.relations || []).filter(rel => rel.type === 'member of band' && rel.artist?.id),
       name: artistName,
       title: artistName,
       artist: artistName,

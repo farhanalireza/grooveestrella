@@ -1,16 +1,14 @@
 // src/Components/ArtistBioAndLineupTab.jsx
 "use client";
 
-import CountryFlag from "@/Components/CountryFlag";
+import { ArtistFacts } from "./ArtistFacts";
+import { wasMemberInFinalLineup } from "@/lib/artistProfile";
 import React, { useMemo } from "react";
 import Link from "next/link";
 import {
   Users,
   CheckCircle2,
   ChevronRight,
-  Calendar,
-  MapPin,
-  Disc,
   BookOpen,
   Clock,
   Layers,
@@ -29,7 +27,7 @@ function formatSafeYear(val) {
 function formatYearSpan(begin, end, isEnded = false, bandEndYear = "") {
   const b = formatSafeYear(begin);
   const e = formatSafeYear(end) || (isEnded ? bandEndYear : "Present");
-  if (!b && !e) return "";
+  if (!b && !end) return "";
   if (b && e && b === e) return b;
   return `${b || "?"}–${e || (isEnded ? "?" : "Present")}`;
 }
@@ -75,51 +73,6 @@ function checkIsFounder(member, ogIdSet) {
   );
 }
 
-/**
- * Determine whether a member stayed until the band disbanded (Final Lineup)
- * vs left before the band ended (Former Members).
- */
-function wasMemberInFinalLineup(member, lifeSpan) {
-  const bandEnd = lifeSpan?.end ? String(lifeSpan.end).trim() : "";
-  const periods =
-    Array.isArray(member?.periods) && member.periods.length > 0
-      ? member.periods
-      : [{ begin: member?.begin, end: member?.end, ended: member?.ended }];
-
-  // 1. If any tenure was never marked ended in MusicBrainz, they stayed until disbandment
-  if (periods.some((p) => !p.ended && !p.end)) {
-    return true;
-  }
-
-  // 2. Otherwise inspect the member's latest end date
-  const latestEnd = periods
-    .map((p) => (p.end ? String(p.end).trim() : ""))
-    .filter(Boolean)
-    .sort()
-    .pop();
-
-  if (!latestEnd || !bandEnd) {
-    return false;
-  }
-
-  if (latestEnd === bandEnd) return true;
-
-  // Match precision safely (e.g. bandEnd="2014" vs memberEnd="2014-05", or bandEnd="1970-04-10" vs memberEnd="1970-04")
-  if (bandEnd.length === 4) {
-    return latestEnd.slice(0, 4) >= bandEnd;
-  }
-  if (bandEnd.length === 7) {
-    return latestEnd.slice(0, 7) >= bandEnd;
-  }
-  if (latestEnd.length === 4) {
-    return latestEnd === bandEnd.slice(0, 4);
-  }
-  if (latestEnd.length === 7) {
-    return latestEnd >= bandEnd.slice(0, 7);
-  }
-  return latestEnd >= bandEnd;
-}
-
 function MemberCard({ member, isFounder, periodLabel, accentBorder = false }) {
   const roleLabel = formatSafeRoles(member.roles, isFounder);
   return (
@@ -157,7 +110,7 @@ function MemberCard({ member, isFounder, periodLabel, accentBorder = false }) {
 
 export default function ArtistBioAndLineupTab({
   artist = {},
-  isGroup = false,
+  profile,
   members = { og: [], current: [], past: [], supporting: [] },
   bands = [],
   collaborations = [],
@@ -178,11 +131,10 @@ export default function ArtistBioAndLineupTab({
   const bandList = Array.isArray(bands) ? bands : [];
   const collabList = Array.isArray(collaborations) ? collaborations : [];
 
+  const { isGroup, isPerson, hasEnded } = profile;
   const lifeSpan = useMemo(() => artist.lifeSpan || {}, [artist.lifeSpan]);
-  const beginYear = formatSafeYear(lifeSpan.begin);
   const endYear = formatSafeYear(lifeSpan.end);
-  const isEnded = Boolean(lifeSpan.ended || endYear);
-  const isDisbandedBand = Boolean(isGroup && isEnded);
+  const isDisbandedBand = isGroup && hasEnded;
 
   // Build deduplicated list of all band members & founder lookup
   const { ogIdSet, allBandMembers } = useMemo(() => {
@@ -243,11 +195,9 @@ export default function ArtistBioAndLineupTab({
     return { activeCurrentMembers: curr, activeFormerMembers: past };
   }, [isDisbandedBand, currentMembers, pastMembers, ogIdSet]);
 
-  const hasLineup =
-    isGroup ||
-    allBandMembers.length > 0 ||
-    bandList.length > 0 ||
-    collabList.length > 0;
+  const hasMembers = isGroup && allBandMembers.length > 0;
+  const hasBands = isPerson && bandList.length > 0;
+  const hasConnections = hasMembers || hasBands || collabList.length > 0;
 
   // Split bio into clean paragraphs
   const paragraphs = useMemo(() => {
@@ -265,7 +215,7 @@ export default function ArtistBioAndLineupTab({
         <div className="border-b border-[var(--theme-border)]/50 pb-3.5">
           <div className="flex items-center gap-2 text-xs font-bold text-[var(--theme-accent)] uppercase tracking-widest">
             <BookOpen size={15} />
-            <span>Biography &amp; Overview</span>
+            <span>{isGroup ? `${profile.label} history` : "Biography"}</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-[var(--theme-fg)] tracking-tight font-display mt-0.5">
             About {artist.name || "Artist"}
@@ -286,91 +236,44 @@ export default function ArtistBioAndLineupTab({
           </p>
         ) : (
           <div className="p-6 rounded-2xl bg-[var(--theme-surface)]/50 border border-[var(--theme-border)] text-center text-xs text-[var(--theme-muted)]">
-            No long-form biography currently cataloged for this artist.
+            No {isGroup ? "history" : "biography"} available for {artist.name}.
           </div>
         )}
       </section>
 
-      {/* 2. ARCHIVAL SPECS & METADATA GRID: 1 box per line on mobile/screens less than PC */}
-      <section className="space-y-4 pt-2">
-        <h3 className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider">
-          Archival Timeline &amp; Geographic Roots
-        </h3>
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-3.5">
-          <div className="p-4 rounded-2xl bg-[var(--theme-surface)]/70 border border-[var(--theme-border)]/60 space-y-1">
-            <span className="text-[11px] font-semibold text-[var(--theme-muted)] flex items-center gap-1.5">
-              <Calendar size={14} className="text-[var(--theme-accent)]" />
-              <span>{isGroup ? "Formed" : "Born / Started"}</span>
-            </span>
-            <p className="text-sm sm:text-base font-bold text-[var(--theme-fg)]">
-              {beginYear || "Unknown"}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[var(--theme-surface)]/70 border border-[var(--theme-border)]/60 space-y-1">
-            <span className="text-[11px] font-semibold text-[var(--theme-muted)] flex items-center gap-1.5">
-              <Clock size={14} className="text-[var(--theme-accent)]" />
-              <span>Status</span>
-            </span>
-            <p className="text-sm sm:text-base font-bold text-[var(--theme-fg)]">
-              {isEnded
-                ? `${isGroup ? "Disbanded" : "Deceased"}${endYear ? ` (${endYear})` : ""}`
-                : "Active"}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[var(--theme-surface)]/70 border border-[var(--theme-border)]/60 space-y-1">
-            <span className="text-[11px] font-semibold text-[var(--theme-muted)] flex items-center gap-1.5">
-              <MapPin size={14} className="text-[var(--theme-accent)]" />
-              <span>Origin / Country</span>
-            </span>
-            <p className="text-sm sm:text-base font-bold text-[var(--theme-fg)]">
-              <CountryFlag country={artist.country || artist.area} />
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[var(--theme-surface)]/70 border border-[var(--theme-border)]/60 space-y-1">
-            <span className="text-[11px] font-semibold text-[var(--theme-muted)] flex items-center gap-1.5">
-              <Disc size={14} className="text-[var(--theme-accent)]" />
-              <span>Entity Format</span>
-            </span>
-            <p className="text-sm sm:text-base font-bold text-[var(--theme-fg)]">
-              {isGroup ? "Musical Band / Group" : "Solo Artist"}
-            </p>
-          </div>
-        </div>
-      </section>
+      {profile.facts.length > 0 && (
+        <section className="space-y-4 pt-2">
+          <h3 className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider">
+            {profile.label} details
+          </h3>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <ArtistFacts profile={profile} />
+          </dl>
+        </section>
+      )}
 
       {/* CLEAR VISUAL DIVISION */}
-      {hasLineup && (
+      {hasConnections && (
         <div className="relative py-2">
           <div className="h-px bg-gradient-to-r from-transparent via-[var(--theme-border)] to-transparent" />
         </div>
       )}
 
       {/* 3. BAND PERSONNEL & LINEUP HISTORY */}
-      {hasLineup && (
+      {hasConnections && (
         <section className="space-y-8">
           <div className="border-b border-[var(--theme-border)]/50 pb-3.5">
             <div className="flex items-center gap-2 text-xs font-bold text-[var(--theme-accent)] uppercase tracking-widest">
               <Users size={15} />
-              <span>
-                {isDisbandedBand
-                  ? `Band Lineup · Disbanded${endYear ? ` ${endYear}` : ""}`
-                  : isGroup
-                  ? "Band Personnel & Lineup"
-                  : "Musical Projects & Groups"}
-              </span>
+              <span>{hasMembers ? "Lineup" : hasBands ? "Band memberships" : "Collaborations"}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-black text-[var(--theme-fg)] tracking-tight font-display mt-0.5">
-              {isGroup
-                ? `${artist.name || "Band"} Lineup`
-                : `Groups & Projects with ${artist.name || "Artist"}`}
+              {hasMembers ? `${artist.name} members` : hasBands ? `Bands featuring ${artist.name}` : `Collaborations with ${artist.name}`}
             </h2>
           </div>
 
           {/* DISBANDED BAND LOGIC (Section 5) */}
-          {isDisbandedBand ? (
+          {hasMembers && (isDisbandedBand ? (
             <>
               {/* Section 1: Final Lineup */}
               {finalLineup.length > 0 && (
@@ -457,14 +360,14 @@ export default function ArtistBioAndLineupTab({
                 </div>
               )}
             </>
-          )}
+          ))}
 
           {/* Associated Bands / Side Projects (Solo artists) */}
-          {bandList.length > 0 && (
+          {hasBands && (
             <div className="space-y-3.5">
               <h3 className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider flex items-center gap-1.5">
                 <Layers size={13} />
-                <span>Bands &amp; Associated Groups ({bandList.length})</span>
+                <span>Memberships ({bandList.length})</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {bandList.map((b, idx) => (
@@ -472,7 +375,7 @@ export default function ArtistBioAndLineupTab({
                     key={`${b.id || idx}-band`}
                     member={b}
                     isFounder={checkIsFounder(b, ogIdSet)}
-                    periodLabel={formatMemberPeriods(b, false, "")}
+                    periodLabel={formatMemberPeriods(b, hasEnded, endYear)}
                     accentBorder={true}
                   />
                 ))}
@@ -485,7 +388,7 @@ export default function ArtistBioAndLineupTab({
             <div className="space-y-3.5">
               <h3 className="text-xs font-bold text-[var(--theme-muted)] uppercase tracking-wider flex items-center gap-1.5">
                 <HeartHandshake size={13} />
-                <span>Key Collaborations &amp; Projects ({collabList.length})</span>
+                <span>Collaborations ({collabList.length})</span>
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {collabList.map((c, idx) => (

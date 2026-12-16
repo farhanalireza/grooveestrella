@@ -1,3 +1,5 @@
+import CountryFlag from './CountryFlag';
+import { artistSummary } from '../services/places';
 // src/components/ArtistCard.js
 import React, { useState, useEffect } from 'react';
 import { View, Text, Image, StyleSheet, Pressable } from 'react-native';
@@ -25,6 +27,7 @@ export default function ArtistCard({
   const [saved, setSaved] = useState(false);
 
   const id = artist?.id;
+  const location = artistSummary(artist);
   const name = artist?.name || artist?.title || artist?.artist || 'Unknown Artist';
   const imageUrl = artist?.image || artist?.coverArt || artist?.url || 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?w=300&auto=format&fit=crop&q=80';
   const followers = artist?.followers?.total || artist?.followers;
@@ -77,13 +80,17 @@ export default function ArtistCard({
         title: name,
         image: imageUrl,
         followers,
+        country: artist.country,
+        area: artist.area,
+        beginArea: artist.beginArea,
+        artistType: artist.artistType,
         type: 'artist',
       };
       await StorageService.saveArtist(artistData);
       setSaved(true);
       Toast.show({
         type: 'success',
-        text1: 'Artist Saved 🎙️',
+        text1: 'Saved',
         text2: `"${name}" added to your followed artists`,
       });
     }
@@ -114,7 +121,7 @@ export default function ArtistCard({
           <Text style={[styles.listName, { color: colors.text }]} numberOfLines={1}>
             {name}
           </Text>
-          <Text style={[styles.listSubtitle, { color: colors.textSecondary }]}>Artist</Text>
+          {location ? <CountryFlag country={location} /> : <Text style={[styles.listSubtitle, { color: colors.textSecondary }]}>Artist</Text>}
         </View>
 
         <View style={styles.actions}>
@@ -188,7 +195,7 @@ export default function ArtistCard({
       <Text style={[styles.gridName, { color: colors.text }]} numberOfLines={1}>
         {name}
       </Text>
-      <Text style={[styles.gridSubtitle, { color: colors.textSecondary }]}>Artist</Text>
+      {location ? <CountryFlag country={location} /> : <Text style={[styles.gridSubtitle, { color: colors.textSecondary }]}>Artist</Text>}
     </AnimatedPressable>
   );
 }

@@ -34,12 +34,7 @@ import {
 } from '../../src/components';
 import GrooveLogo from '../../src/components/GrooveLogo';
 
-function formatFollowers(num) {
-  if (!num) return '1M';
-  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
-  if (num >= 1000) return `${Math.floor(num / 1000)}K`;
-  return String(num);
-}
+import { artistProfile, membershipSections } from '../../src/services/artistProfile';
 
 function formatDuration(ms) {
   if (!ms) return '03:30';
@@ -193,7 +188,7 @@ export default function ArtistDetailScreen() {
       setSaved(false);
       Toast.show({
         type: 'info',
-        text1: 'Unfollowed Artist',
+        text1: 'Unfollowed',
         text2: `You unfollowed ${artistName}`,
       });
     } else {
@@ -203,12 +198,16 @@ export default function ArtistDetailScreen() {
         title: artistName,
         image: artist.coverArt || artist.image || artist.images?.[0]?.url,
         followers: artist.followers,
+        area: artist.area,
+        beginArea: artist.beginArea,
+        country: artist.country,
+        artistType: artist.artistType,
         type: 'artist',
       });
       setSaved(true);
       Toast.show({
         type: 'success',
-        text1: 'Following Artist 🎙️',
+        text1: 'Following',
         text2: `${artistName} added to your followed artists`,
       });
     }
@@ -275,11 +274,11 @@ export default function ArtistDetailScreen() {
 
   const artistName = artist?.name || artist?.title || 'Unknown Artist';
   const avatarUrl = artist?.coverArt || artist?.image || artist?.images?.[0]?.url || 'https://placehold.co/600x600/17020B/E8A87C?text=Artist';
-  const followersCount = formatFollowers(artist?.followers || 15000000);
+  const profile = artistProfile(artist);
   const popularityScore = artist?.popularity || 85;
 
   const shareTitle = `${artistName} on GrooveEstrella`;
-  const shareMessage = `Explore "${artistName}" on GrooveEstrella! 🎙️`;
+  const shareMessage = `Explore "${artistName}" on GrooveEstrella!`;
   const shareUrl = `https://groove.amplecen.com/artist/${id}`;
 
   return (
@@ -326,9 +325,17 @@ export default function ArtistDetailScreen() {
             </View>
           )}
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 }}>
-            {!!artist?.country && <CountryFlag country={artist.country} />}
-            <Text style={[styles.metaSubtitle, { color: colors.textSecondary }]}>{followersCount} followers</Text>
+          <View style={{ alignItems: 'center', gap: 5, marginTop: 6 }}>
+            <Text style={[styles.metaSubtitle, { color: colors.text }]}>{profile.label}</Text>
+            {!!profile.location && profile.location !== artist?.beginArea && <CountryFlag country={profile.location} />}
+            {profile.history.map(event => (
+              <View key={event.label} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+                <Text style={[styles.metaSubtitle, { color: colors.textSecondary }]}>
+                  {[event.label, event.year, event.place && 'in'].filter(Boolean).join(' ')}
+                </Text>
+                {!!event.place && <CountryFlag country={event.place} />}
+              </View>
+            ))}
           </View>
 
           {/* Rating Pie Chart */}
@@ -526,10 +533,33 @@ export default function ArtistDetailScreen() {
           </View>
         )}
 
+        {profile.facts.length > 0 && (
+          <View style={styles.sectionBlock}>
+            <Text style={[styles.sectionTitleText, { color: colors.text }]}>{profile.label} details</Text>
+            {profile.facts.map(fact => (
+              <View key={fact.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
+                <Text style={{ color: colors.text, minWidth: '36%', fontWeight: '600' }}>{fact.label}</Text>
+                {fact.place ? <CountryFlag country={fact.value} /> : <Text style={{ color: colors.textSecondary }}>{fact.value}</Text>}
+              </View>
+            ))}
+          </View>
+        )}
+        {membershipSections(artist, profile).filter(section => section.entries.length).map(section => (
+          <View key={section.title} style={styles.sectionBlock}>
+            <Text style={[styles.sectionTitleText, { color: colors.text }]}>{section.title}</Text>
+            {section.entries.map(member => (
+              <TouchableOpacity key={member.id} onPress={() => router.push(`/artist/${member.id}`)} style={{ paddingVertical: 10 }}>
+                <Text style={{ color: colors.accent }}>{member.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        ))}
+
         {/* Music Lore & Reviews Section */}
         <MusicLoreAndReviews
           tags={artist?.genres || []}
           entityType="artist"
+          entityLabel={profile.label}
           entityId={String(artist?.id || id)}
           entityTitle={artistName}
           entityArtist={artistName}

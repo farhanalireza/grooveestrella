@@ -1,4 +1,5 @@
 // src/app/entity/[mbid]/page.jsx
+import { entitySubtitle } from "@/lib/places";
 import CountryFlag from "@/Components/CountryFlag";
 import React from "react";
 import Link from "next/link";
@@ -50,6 +51,7 @@ export default async function EntityPage({ params, searchParams }) {
   ]);
   const average = communityScore(publicReviewsData.summary) ?? communityScore(ratingsSummary);
 
+  const subtitle = entitySubtitle(entity);
   const isAlbum = entity.type === "album" || entity.type === "release-group";
   const isArtist = entity.type === "artist";
   const isTrack = entity.type === "track";
@@ -89,9 +91,9 @@ export default async function EntityPage({ params, searchParams }) {
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight font-display text-[var(--theme-fg)]">
                 {entity.title}
               </h1>
-              {entity.artist_credit && (
+              {subtitle && (
                 <p className="text-lg sm:text-xl font-bold text-[var(--theme-muted)]">
-                  {isArtist ? <CountryFlag country={entity.artist_credit} /> : entity.artist_credit}
+                  {isArtist ? <CountryFlag country={subtitle} /> : subtitle}
                 </p>
               )}
             </div>
@@ -117,7 +119,7 @@ export default async function EntityPage({ params, searchParams }) {
                 id={entity.mbid}
                 type={entity.type === "artist" ? "artist" : entity.type === "track" ? "track" : "album"}
                 itemTitle={entity.title}
-                itemSubtitle={entity.artist_credit || ""}
+                itemSubtitle={subtitle}
                 itemImage={entity.cover_art_url || ""}
                 itemYear={entity.year}
                 showMusicbrainz={true}
@@ -168,7 +170,7 @@ export default async function EntityPage({ params, searchParams }) {
         mbid={entity.mbid}
         type={entity.type === "artist" ? "artist" : entity.type === "track" ? "track" : "album"}
         title={entity.title}
-        subtitle={entity.artist_credit || ""}
+        subtitle={subtitle}
         image={entity.cover_art_url || ""}
         year={entity.year}
         initialSummary={publicReviewsData?.summary}

@@ -1,6 +1,7 @@
 // src/app/library/page.jsx
 "use client";
 
+import { artistSummary } from "@/lib/places";
 import CountryFlag from "@/Components/CountryFlag";
 import { art } from "@/lib/listening";
 import React, { useEffect, useState, useMemo, useCallback, useTransition, Suspense } from 'react';
@@ -189,7 +190,8 @@ function LibraryContent() {
       return item?.artist || 'Various Artists';
     }
     if (activeTab === 'artists') {
-      return item?.country ? <>Artist · <CountryFlag country={item.country} /></> : 'Artist Profile';
+      const place = artistSummary(item);
+      return place ? <CountryFlag country={place} /> : 'Artist Profile';
     }
     if (activeTab === 'playlists') {
       if (item?.isCustom) {

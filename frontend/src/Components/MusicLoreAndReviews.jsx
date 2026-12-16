@@ -14,6 +14,7 @@ import DiscLoader from "./DiscLoader";
 
 
 export default function MusicLoreAndReviews({
+  artistLabel = "Artist",
   id,
   type = "track", // track | album | artist
   title = "",
@@ -22,6 +23,7 @@ export default function MusicLoreAndReviews({
   year = null,
   description = null,
   artistDescription = null,
+  artistLocation = "",
   releaseDetails = null, // { releaseDate, label, country, barcode, format, trackCount, discCount }
   primaryGenre = null,
   genres = [],
@@ -224,7 +226,7 @@ export default function MusicLoreAndReviews({
                   <div className="space-y-1">
                     <span className="text-[11px] font-semibold text-[var(--theme-muted)] flex items-center gap-1.5">
                       <MapPin size={13} className="text-[var(--theme-accent)]" />
-                      <span>Release Country</span>
+                      <span>Release country</span>
                     </span>
                     <p className="text-sm font-bold text-[var(--theme-fg)]"><CountryFlag country={releaseDetails.country} /></p>
                   </div>
@@ -405,10 +407,11 @@ export default function MusicLoreAndReviews({
       {/* 3. RATINGS & PUBLIC REVIEWS TAB */}
       {renderReviews && (
         <EntityReviewsSection
+          artistLabel={artistLabel}
           mbid={id}
           type={type}
           title={title}
-          subtitle={artist}
+          subtitle={type === "artist" ? artistLocation || artistLabel : artist}
           image={image}
           year={year}
           musicbrainzRating={rating}

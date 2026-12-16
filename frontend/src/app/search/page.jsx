@@ -1,6 +1,7 @@
 // src/app/search/page.jsx
 "use client";
 
+import { artistSummary } from "@/lib/places";
 import CountryFlag from "@/Components/CountryFlag";
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -218,6 +219,7 @@ function Explore({ params }) {
                                         <ArtistCard
                                             url={track.url}
                                             artist={track.title || track.name}
+                                            location={artistSummary(track)}
                                             title={track.title}
                                             id={track.id}
                                         />

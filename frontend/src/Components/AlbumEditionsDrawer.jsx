@@ -1,7 +1,8 @@
 // src/Components/AlbumEditionsDrawer.jsx
 "use client";
 
-import CountryFlag, { countryName } from "@/Components/CountryFlag";
+import CountryFlag from "@/Components/CountryFlag";
+import { countryName } from "@/lib/places";
 import { useSheetDrag } from "@/hooks/useSheetDrag";
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";

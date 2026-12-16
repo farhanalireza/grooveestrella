@@ -1,3 +1,4 @@
+import { artistPlaces } from "@/lib/places";
 import { recordingCredits } from './songDetails';
 // src/lib/musicbrainzServer.js
 import axios from 'axios';
@@ -615,7 +616,7 @@ export async function searchMusicBrainzArtistsServer(query, limit = 10) {
           title: art.name,
           name: art.name,
           artist: art.name,
-          country: art.country || 'Global',
+          ...artistPlaces(art),
           type: 'artist',
           genres: tags.slice(0, 5),
           url: photoUrl,
@@ -856,16 +857,16 @@ export function parseExternalLinks(relations = [], { title = '', artist = '', ty
 /**
  * Resolves informative overview / biography from Wikidata, Wikipedia, or MusicBrainz annotation
  */
-export async function resolveDescription(name, title, artist, wikidataId, annotation, tags = []) {
+export async function resolveDescription(name, title, artist, wikidataId, annotation, tags = [], entityType = 'release') {
   const targetName = (title || name || '').trim();
   const targetArtist = (artist || '').trim();
-  const cacheKey = `desc_${wikidataId || ''}_${targetName.toLowerCase()}_${targetArtist.toLowerCase()}`;
+  const cacheKey = `desc_${entityType}_${wikidataId || ''}_${targetName.toLowerCase()}_${targetArtist.toLowerCase()}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
   const primaryName = targetName || 'This release';
   const primaryArtist = targetArtist ? ` by ${targetArtist}` : '';
-  const fallback = (tags && tags.length > 0)
+  const fallback = entityType !== 'release' ? null : (tags && tags.length > 0)
     ? `An acclaimed release by ${targetArtist || primaryName}, featuring recognized styles in ${tags.slice(0, 4).join(', ')}.`
     : `${primaryName} is a celebrated musical work${primaryArtist}. Explore its full catalog, tracklist, multiple pressings, community ratings, and universal streaming links on GrooveEstrella.`;
 
@@ -903,7 +904,8 @@ export async function resolveDescription(name, title, artist, wikidataId, annota
       // 2. Contextual Wikipedia Search (avoids ambiguous matches like "Red" -> color, "21" -> number)
       if (targetName) {
         try {
-          const searchQuery = `"${targetName}" ${targetArtist ? `"${targetArtist}"` : ''} album`.trim();
+          const isProfile = entityType !== 'release';
+          const searchQuery = isProfile ? `"${targetName}" ${entityType}` : `"${targetName}" ${targetArtist ? `"${targetArtist}"` : ''} album`.trim();
           const searchRes = await axios.get('https://en.wikipedia.org/w/api.php', {
             params: {
               action: 'query',
@@ -931,7 +933,9 @@ export async function resolveDescription(name, title, artist, wikidataId, annota
             );
             const containsTitle = items.find((it) => it.title.toLowerCase().includes(lowerTarget));
 
-            const best = exact || withAlbum || withArtistAlbum || containsAlbum || containsTitle || items[0];
+            const best = isProfile
+              ? items.find(it => it.title.toLowerCase() === `${lowerTarget} (${entityType})`) || exact
+              : exact || withAlbum || withArtistAlbum || containsAlbum || containsTitle || items[0];
 
             if (best) {
               const sumRes = await axios.get(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(best.title)}`, {
@@ -940,7 +944,9 @@ export async function resolveDescription(name, title, artist, wikidataId, annota
               });
               const ext = sumRes.data?.extract || '';
               // Verify it's music-related and not a disambiguation page
-              const isMusicRelated = /album|record|track|song|band|singer|musician|released|audio|studio|ep/i.test(ext);
+              const isMusicRelated = isProfile
+                ? /band|singer|musician|composer|rapper|songwriter|producer|orchestra|choir|musical group|duo|vocalist|guitarist/i.test(ext.split('. ')[0])
+                : /album|record|track|song|band|singer|musician|released|audio|studio|ep/i.test(ext);
               if (ext && sumRes.data?.type !== 'disambiguation' && isMusicRelated) {
                 return ext;
               }
@@ -1328,7 +1334,7 @@ export async function fetchMusicBrainzArtistServer(id) {
           return { data: { 'release-groups': [] } };
         }),
         resolveOpenArtistPhoto(artistData.name, artistData.id),
-        resolveDescription(artistData.name, artistData.name, artistData.name, wikidataId, artistData.annotation, tags),
+        resolveDescription(artistData.name, artistData.name, artistData.name, wikidataId, artistData.annotation, tags, isGroup ? 'band' : 'musician'),
         fetchDeezerTracks(),
       ]);
 
@@ -1470,8 +1476,7 @@ export async function fetchMusicBrainzArtistServer(id) {
         id: artistData.id,
         name: artistData.name,
         title: artistData.name,
-        country: artistData.country || 'Global',
-        area: artistData.area?.name || null,
+        ...artistPlaces(artistData),
         type: artistType,
         isGroup: isGroup,
         gender: artistData.gender || null,
@@ -1674,8 +1679,9 @@ export function clusterEditions(releases = [], albumTitle = 'Album', firstReleas
     if (formatFamily && !ed.formats.includes(formatFamily)) {
       ed.formats.push(formatFamily);
     }
-    if (r.country && !ed.countries.includes(r.country)) {
-      ed.countries.push(r.country);
+    const country = r.country || r['release-events']?.[0]?.area?.name;
+    if (country && !ed.countries.includes(country)) {
+      ed.countries.push(country);
     }
 
     const labelInfos = (r['label-info'] || []).map((l) => ({
@@ -1688,12 +1694,12 @@ export function clusterEditions(releases = [], albumTitle = 'Album', firstReleas
     });
 
     // Add this regional release to the nested pressings tree (clean country codes, NO emoji flags)
-    const code = getCountryCode(r.country);
+    const code = getCountryCode(country);
     ed.pressings.push({
       id: r.id,
       title: cleanTitle,
       disambiguation: disambig || 'Standard Release',
-      country: r.country || 'Global',
+      country: country || 'Global',
       countryCode: code,
       countryFlag: code,
       date: date || 'Unknown Date',
@@ -2075,6 +2081,7 @@ export async function fetchMusicBrainzAlbumServer(id, targetReleaseId = null) {
         url: coverUrl,
         release_date: activeReleaseDate || 'Unknown',
         releaseDate: activeReleaseDate || null,
+        country: relData?.country || relData?.['release-events']?.[0]?.area?.name || null,
         releaseYear: activeReleaseYear,
         originalReleaseDate: canonicalOriginalDate || firstReleaseDate || null,
         originalReleaseYear: canonicalOriginalYear,

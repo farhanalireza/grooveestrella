@@ -1,6 +1,7 @@
 // src/app/journal/page.jsx
 "use client";
 
+import { entitySubtitle } from "@/lib/places";
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -63,7 +64,7 @@ export default function MusicJournalPage() {
               mbid,
               type,
               title,
-              artist_credit,
+              artist_credit, location:data->>location,
               cover_art_url
             )
           `)
@@ -76,7 +77,7 @@ export default function MusicJournalPage() {
             targetId: j.music_entities?.mbid || j.music_entities?.id,
             targetType: j.music_entities?.type || "album",
             title: j.music_entities?.title || "Untitled",
-            subtitle: j.music_entities?.artist_credit || "",
+            subtitle: entitySubtitle(j.music_entities),
             image: j.music_entities?.cover_art_url || "",
             ...cloudScore(j.user_ratings),
             date: j.listened_date,

@@ -1,7 +1,8 @@
 // src/Components/ArtistDetailsDrawer.jsx
 "use client";
 
-import CountryFlag from "@/Components/CountryFlag";
+import { ArtistFacts, ArtistHistory } from "./ArtistFacts";
+import { wasMemberInFinalLineup } from "@/lib/artistProfile";
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -10,8 +11,6 @@ import {
   X, 
   Users, 
   User, 
-  Calendar, 
-  MapPin, 
   Sparkles, 
   Music, 
   Award, 
@@ -32,8 +31,9 @@ export default function ArtistDetailsDrawer({
   bands = [],
   collaborations = [],
   description = "",
-  isGroup = false,
+  profile,
 }) {
+  const { isGroup, isPerson, hasEnded } = profile;
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState("lineup");
 
@@ -45,12 +45,12 @@ export default function ArtistDetailsDrawer({
   useEffect(() => {
     if (isGroup) {
       setActiveTab("lineup");
-    } else if (bands && bands.length > 0) {
+    } else if (isPerson && bands.length > 0) {
       setActiveTab("bands");
     } else {
       setActiveTab("bio");
     }
-  }, [isGroup, bands?.length]);
+  }, [isGroup, isPerson, bands?.length]);
 
   // Lock body scroll when open
   useEffect(() => {
@@ -77,14 +77,11 @@ export default function ArtistDetailsDrawer({
 
   if (!mounted) return null;
 
-  const lifeSpan = artist.lifeSpan || {};
-  const beginYear = lifeSpan.begin ? lifeSpan.begin.split("-")[0] : null;
-  const endYear = lifeSpan.end ? lifeSpan.end.split("-")[0] : null;
-  const isEnded = lifeSpan.ended || !!endYear;
-
-  const currentMembersList = members.current || [];
+  const endYear = artist.lifeSpan?.end?.split("-")[0];
+  const membersList = [...members.current, ...members.past];
+  const currentMembersList = hasEnded ? membersList.filter(m => wasMemberInFinalLineup(m, artist.lifeSpan)) : members.current;
+  const pastMembersList = hasEnded ? membersList.filter(m => !wasMemberInFinalLineup(m, artist.lifeSpan)) : members.past;
   const ogMembersList = members.og || [];
-  const pastMembersList = members.past || [];
   const supportingMusiciansList = members.supporting || [];
 
   return createPortal(
@@ -142,28 +139,11 @@ export default function ArtistDetailsDrawer({
                       {artist.name || "Artist Details"}
                     </h2>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[var(--theme-accent)]/20 text-[var(--theme-accent)] shrink-0 border border-[var(--theme-accent)]/30">
-                      {isGroup ? "Band / Group" : "Solo Artist"}
+                      {profile.label}
                     </span>
                   </div>
-                  <p className="text-xs text-[var(--theme-muted)] truncate flex items-center gap-1.5 mt-0.5">
-                    {artist.area || artist.country ? (
-                      <span className="flex items-center gap-1">
-                        <MapPin size={12} />
-                        {artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} />
-                      </span>
-                    ) : null}
-                    {beginYear && (
-                      <>
-                        <span>•</span>
-                        <span className="flex items-center gap-1">
-                          <Calendar size={12} />
-                          {isGroup 
-                            ? `Formed ${beginYear}${endYear ? ` · Disbanded ${endYear}` : " · Active"}`
-                            : `${beginYear}${endYear ? ` – ${endYear}` : " – Present"}`
-                          }
-                        </span>
-                      </>
-                    )}
+                  <p className="text-xs text-[var(--theme-muted)] flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <ArtistHistory profile={profile} />
                   </p>
                 </div>
               </div>
@@ -189,14 +169,14 @@ export default function ArtistDetailsDrawer({
                   }`}
                 >
                   <Users size={14} />
-                  <span>Band Lineup</span>
+                  <span>Lineup</span>
                   <span className="text-[10px] opacity-80 font-sans font-semibold">
                     ({currentMembersList.length + pastMembersList.length})
                   </span>
                 </button>
               )}
 
-              {!isGroup && bands.length > 0 && (
+              {isPerson && bands.length > 0 && (
                 <button
                   onClick={() => setActiveTab("bands")}
                   className={`px-3 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
@@ -206,7 +186,7 @@ export default function ArtistDetailsDrawer({
                   }`}
                 >
                   <Layers size={14} />
-                  <span>Bands & Groups</span>
+                  <span>Band memberships</span>
                   <span className="text-[10px] opacity-80 font-sans font-semibold">({bands.length})</span>
                 </button>
               )}
@@ -235,7 +215,7 @@ export default function ArtistDetailsDrawer({
                 }`}
               >
                 <FileText size={14} />
-                <span>Biography & Lore</span>
+                <span>{isGroup ? "History" : "Biography"}</span>
               </button>
 
               <button
@@ -262,7 +242,7 @@ export default function ArtistDetailsDrawer({
                       <div className="flex items-center gap-2 mb-3">
                         <CheckCircle2 size={16} className="text-emerald-500" />
                         <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[var(--theme-fg)]">
-                          Active / Current Lineup ({currentMembersList.length})
+                          {hasEnded ? "Final lineup" : "Current members"} ({currentMembersList.length})
                         </h3>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -324,8 +304,8 @@ export default function ArtistDetailsDrawer({
                                 </span>
                               </div>
                               <p className="text-[11px] text-[var(--theme-muted)] truncate mt-0.5">
-                                {m.roles?.filter(r => !/original|founder/i.test(r)).join(", ") || (m.ended ? "Former Member" : "Current Member")}
-                                {m.begin || m.end ? ` (${m.begin?.split("-")[0] || ""} – ${m.end?.split("-")[0] || (m.ended ? "" : "Present")})` : ""}
+                                {m.roles?.filter(r => !/original|founder/i.test(r)).join(", ") || (m.ended ? "Former member" : "Member")}
+                                {m.begin || m.end ? ` (${m.begin?.split("-")[0] || ""} – ${m.end?.split("-")[0] || (hasEnded ? endYear || "" : m.ended ? "" : "Present")})` : ""}
                               </p>
                             </div>
                             <ChevronRight size={15} className="text-[var(--theme-muted)] group-hover:text-amber-400 transition shrink-0 ml-2" />
@@ -335,13 +315,13 @@ export default function ArtistDetailsDrawer({
                     </div>
                   )}
 
-                  {/* Past Members */}
+                  {/* Former members */}
                   {pastMembersList.length > 0 && (
                     <div>
                       <div className="flex items-center gap-2 mb-3">
                         <Clock size={16} className="text-[var(--theme-muted)]" />
                         <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[var(--theme-muted)]">
-                          Past Members ({pastMembersList.length})
+                          Former members ({pastMembersList.length})
                         </h3>
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -390,7 +370,7 @@ export default function ArtistDetailsDrawer({
                                 {m.name}
                               </span>
                               <p className="text-[11px] text-[var(--theme-muted)] truncate mt-0.5">
-                                {m.roles?.join(", ") || "Touring / Guest Musician"}
+                                {m.roles?.join(", ") || "Supporting musician"}
                               </p>
                             </div>
                             <ChevronRight size={15} className="text-[var(--theme-muted)] group-hover:text-blue-400 transition shrink-0 ml-2" />
@@ -410,12 +390,12 @@ export default function ArtistDetailsDrawer({
               )}
 
               {/* SOLO ARTIST BANDS TAB */}
-              {activeTab === "bands" && !isGroup && (
+              {activeTab === "bands" && isPerson && (
                 <div className="space-y-4">
                   <div className="flex items-center gap-2 mb-3">
                     <Layers size={16} className="text-[var(--theme-accent)]" />
                     <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[var(--theme-fg)]">
-                      Bands & Groups Belonged To ({bands.length})
+                      Band memberships Belonged To ({bands.length})
                     </h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -442,7 +422,7 @@ export default function ArtistDetailsDrawer({
                           )}
                           {(b.begin || b.end) && (
                             <p className="text-[11px] font-sans font-medium text-[var(--theme-muted)] mt-0.5">
-                              {b.begin ? String(b.begin).split("-")[0] : ""} – {b.end ? String(b.end).split("-")[0] : (b.ended ? "" : "Present")}
+                              {b.begin ? String(b.begin).split("-")[0] : ""} – {b.end ? String(b.end).split("-")[0] : (hasEnded ? endYear || "" : b.ended ? "" : "Present")}
                             </p>
                           )}
                         </div>
@@ -502,7 +482,7 @@ export default function ArtistDetailsDrawer({
                     </div>
                   ) : (
                     <div className="py-8 text-center text-[var(--theme-muted)]">
-                      <p className="text-sm">No editorial biography available for this artist.</p>
+                      <p className="text-sm">No {isGroup ? "history" : "biography"} available for {artist.name}.</p>
                     </div>
                   )}
                 </div>
@@ -514,68 +494,12 @@ export default function ArtistDetailsDrawer({
                   <div className="flex items-center gap-2 mb-1">
                     <Info size={16} className="text-[var(--theme-accent)]" />
                     <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-[var(--theme-fg)]">
-                      Catalog Facts & Origins
+                      {profile.label} details
                     </h3>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                      <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">Entity Type</span>
-                      <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                        {artist.type || (isGroup ? "Group / Band" : "Person / Artist")}
-                      </p>
-                    </div>
-
-                    <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                      <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">
-                        {isGroup ? "Origin Country" : "Country of Citizenship"}
-                      </span>
-                      <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                        <CountryFlag country={artist.country} />
-                      </p>
-                    </div>
-
-                    {artist.area && (
-                      <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                        <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">
-                          {isGroup ? "Formed In / Base" : "Birthplace / Area"}
-                        </span>
-                        <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                          <CountryFlag country={artist.area} />
-                        </p>
-                      </div>
-                    )}
-
-                    {beginYear && (
-                      <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                        <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">
-                          {isGroup ? "Formation Year" : "Birth Date"}
-                        </span>
-                        <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                          {lifeSpan.begin || beginYear}
-                        </p>
-                      </div>
-                    )}
-
-                    {endYear && (
-                      <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                        <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">
-                          {isGroup ? "Disbanded / Hiatus" : "Death Date"}
-                        </span>
-                        <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5">
-                          {lifeSpan.end || endYear}
-                        </p>
-                      </div>
-                    )}
-
-                    {artist.gender && (
-                      <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)]">
-                        <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">Gender</span>
-                        <p className="text-sm font-extrabold text-[var(--theme-fg)] mt-0.5 capitalize">
-                          {artist.gender}
-                        </p>
-                      </div>
-                    )}
-
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <ArtistFacts profile={profile} />
+                  </dl>
                     {artist.disambiguation && (
                       <div className="p-3.5 rounded-2xl bg-[var(--theme-surface)]/60 border border-[var(--theme-border)] sm:col-span-2">
                         <span className="text-[10px] uppercase font-bold text-[var(--theme-muted)] block">Catalog Note</span>
@@ -584,7 +508,6 @@ export default function ArtistDetailsDrawer({
                         </p>
                       </div>
                     )}
-                  </div>
                 </div>
               )}
             </div>

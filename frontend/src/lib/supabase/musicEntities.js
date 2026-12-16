@@ -1,4 +1,5 @@
 // src/lib/supabase/musicEntities.js
+import { artistSummary } from "@/lib/places";
 import { createClient, createAdminClient, isSupabaseServerConfigured } from './server';
 import {
   fetchMusicBrainzAlbumServer,
@@ -170,6 +171,7 @@ export async function getOrFetchMusicEntity(mbid, typeHint = 'album', fallbackMe
         const groovelinks = extractGrooveLinkMap(artistData.externalLinks || [], fallbackMeta.groovelink || {});
         cleanData = {
           groovelink: groovelinks,
+          location: artistSummary(artistData),
           genres: artistData.genres?.slice(0, 8) || [],
           primary_genre: artistData.primaryGenre || artistData.genres?.[0] || null,
         };

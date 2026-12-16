@@ -1,11 +1,13 @@
 // src/app/artist/[id]/ArtistDetailClient.jsx
 "use client";
 
-import CountryFlag from "@/Components/CountryFlag";
+import { artistSummary } from "@/lib/places";
+import { artistProfile } from "@/lib/artistProfile";
+import { ArtistHistory } from "@/Components/ArtistFacts";
 import { useEffect, useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, MapPin, Calendar, ListMusic, BookOpen, Tag, MessageSquareText, Globe, Disc } from "lucide-react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, ListMusic, BookOpen, Tag, MessageSquareText, Globe, Disc } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { extractAdaptivePalette, extractEdgeColors } from "@/lib/colorExtractor";
 import dynamic from "next/dynamic";
@@ -76,17 +78,20 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
     const [edgeColors, setEdgeColors] = useState({ topColor: null, bottomColor: null });
     const { theme, setAdaptivePalette, clearAdaptivePalette, colors } = useTheme();
 
+    const profile = artistProfile(artist);
+    const { isGroup, label: entityTypeLabel } = profile;
+    const location = artistSummary(artist);
+    const artistLabel = isGroup ? entityTypeLabel : "Artist";
     const ARTIST_TABS = useMemo(() => {
-        const isGrp = artist?.isGroup ?? /group|band|orchestra|choir/i.test(artist?.type || "");
         const extCount = Array.isArray(artist?.externalLinks) ? artist.externalLinks.length : 0;
         return [
             { id: 'music', label: 'Music', icon: Music },
-            { id: 'about', label: isGrp ? 'Bio & Lineup' : 'Bio & Details', icon: BookOpen },
+            { id: 'about', label: isGroup ? 'History & Lineup' : 'Biography', icon: BookOpen },
             { id: 'lore', label: 'Genres & Roots', icon: Tag },
             { id: 'reviews', label: 'Ratings & Reviews', icon: MessageSquareText },
             { id: 'links', label: 'External Links', count: extCount, icon: Globe },
         ];
-    }, [artist?.type, artist?.isGroup, artist?.externalLinks]);
+    }, [isGroup, artist?.externalLinks]);
 
     useEffect(() => {
         if (typeof window !== "undefined") {
@@ -127,6 +132,8 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 title: artist.name,
                 name: artist.name,
                 country: artist.country,
+                area: artist.area,
+                beginArea: artist.beginArea,
                 spoURL: artist.external_urls?.spotify || `https://open.spotify.com/search/${encodeURIComponent(artist.name + ' artist')}`,
                 YTURL: `https://www.youtube.com/results?search_query=${encodeURIComponent(artist.name)}`,
                 image: artist.images?.[0]?.url || artist.coverArt || artist.url,
@@ -268,10 +275,6 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
       return () => { active = false; };
     }, [genre, artistId]);
 
-    // Distinguish Group vs Solo Artist and parse metadata
-    const isGroup = artist?.isGroup ?? /group|band|orchestra|choir/i.test(artist?.type || "");
-    const entityTypeLabel = isGroup ? (artist?.type || "Band / Group") : "Solo Artist";
-
     // Safe members normalization
     const safeMembers = useMemo(() => {
         const raw = artist?.members;
@@ -297,7 +300,6 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
     const externalLinks = Array.isArray(artist?.externalLinks) ? artist.externalLinks : [];
     const lifeSpan = artist?.lifeSpan || {};
     const beginYear = lifeSpan.begin ? String(lifeSpan.begin).split("-")[0] : null;
-    const endYear = lifeSpan.end ? String(lifeSpan.end).split("-")[0] : null;
 
     const handleBack = () => {
         if (typeof window !== "undefined" && window.history.length > 1) {
@@ -393,7 +395,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 <button 
                     onClick={handleNativeShare}
                     className="w-10 h-10 rounded-full aspect-square shrink-0 bg-black/60 hover:bg-black/80 active:scale-95 text-white flex items-center justify-center transition backdrop-blur-md cursor-pointer border border-white/20 shadow-lg"
-                    title="Share Artist"
+                    title={`Share ${artist.name}`}
                 >
                     <Share2 size={18} />
                 </button>
@@ -438,41 +440,19 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         ))}
                     </div>
 
-                    {/* Location & Formed / Disbanded years (No cutting off, high contrast) */}
-                    <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs font-medium text-white/85 mt-2.5">
-                        {artist.country && artist.country !== 'Global' ? (
-                            <div className="flex items-center gap-1.5">
-                                <MapPin size={14} className="text-[var(--theme-accent)] shrink-0" />
-                                <span>{artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} /></span>
-                            </div>
-                        ) : artist.area ? (
-                            <div className="flex items-center gap-1.5">
-                                <MapPin size={14} className="text-[var(--theme-accent)] shrink-0" />
-                                <span><CountryFlag country={artist.area} /></span>
-                            </div>
-                        ) : null}
-
-                        {beginYear && (
-                            <div className="flex items-center gap-1.5">
-                                <Calendar size={14} className="text-[var(--theme-accent)] shrink-0" />
-                                <span>
-                                    {isGroup
-                                        ? `Formed ${beginYear}${endYear ? ` · Disbanded ${endYear}` : lifeSpan?.ended ? " · Disbanded" : " · Active"}`
-                                        : `Born ${beginYear}${endYear ? ` · Died ${endYear}` : lifeSpan?.ended ? " · Deceased" : " · Active"}`
-                                    }
-                                </span>
-                            </div>
-                        )}
+                    <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs md:text-sm font-medium text-white/85 mt-2.5">
+                        <ArtistHistory profile={profile} />
                     </div>
 
                     {/* Primary: Rate Capsule; Secondary: View Discography */}
                     <div className="mt-4 flex justify-center items-center gap-2.5 flex-wrap">
                         <UserRatingWidget
+                            artistLabel={artistLabel}
                             id={artist.id || id}
                             type="artist"
                             musicbrainzRating={artist.rating}
                             itemTitle={artist.name}
-                            itemSubtitle={artist.country || artist.area || "Artist Profile"}
+                            itemSubtitle={location || entityTypeLabel}
                             itemImage={coverUrl}
                             itemYear={artist.lifeSpan?.begin ? parseInt(String(artist.lifeSpan.begin).slice(0, 4), 10) : null}
                         />
@@ -565,43 +545,19 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             ))}
                         </div>
 
-                        {/* Prominent Artist Name on PC */}
-
-                        {/* Location & Formed / Disbanded years */}
-                        <div className="flex flex-wrap justify-center items-center gap-x-5 gap-y-2 mt-2.5 text-sm text-white/85 font-medium">
-                            {artist.country && artist.country !== 'Global' ? (
-                                <div className="flex items-center gap-1.5">
-                                    <MapPin size={15} className="text-[var(--theme-accent)] shrink-0" />
-                                    <span>{artist.area && artist.area !== artist.country && <>{artist.area} </>}<CountryFlag country={artist.country} /></span>
-                                </div>
-                            ) : artist.area ? (
-                                <div className="flex items-center gap-1.5">
-                                    <MapPin size={15} className="text-[var(--theme-accent)] shrink-0" />
-                                    <span><CountryFlag country={artist.area} /></span>
-                                </div>
-                            ) : null}
-
-                            {beginYear && (
-                                <div className="flex items-center gap-1.5">
-                                    <Calendar size={15} className="text-[var(--theme-accent)] shrink-0" />
-                                    <span>
-                                        {isGroup
-                                            ? `Formed ${beginYear}${endYear ? ` · Disbanded ${endYear}` : lifeSpan?.ended ? " · Disbanded" : " · Active"}`
-                                            : `Born ${beginYear}${endYear ? ` · Died ${endYear}` : lifeSpan?.ended ? " · Deceased" : " · Active"}`
-                                        }
-                                    </span>
-                                </div>
-                            )}
+                        <div className="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-xs md:text-sm font-medium text-white/85 mt-2.5">
+                            <ArtistHistory profile={profile} />
                         </div>
 
                         {/* Primary: Rate Capsule; Secondary: View Discography */}
                         <div className="mt-3.5 flex justify-center items-center gap-3 flex-wrap">
                             <UserRatingWidget
+                                artistLabel={artistLabel}
                                 id={artist.id || id}
                                 type="artist"
                                 musicbrainzRating={artist.rating}
                                 itemTitle={artist.name}
-                                itemSubtitle={artist.country || artist.area || "Artist Profile"}
+                                itemSubtitle={location || entityTypeLabel}
                                 itemImage={coverUrl}
                                 itemYear={artist.lifeSpan?.begin ? parseInt(String(artist.lifeSpan.begin).slice(0, 4), 10) : null}
                             />
@@ -986,7 +942,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                         setActiveTab("about");
                                         document.getElementById("artist-tabs")?.scrollIntoView();
                                     }}>
-                                        <Info size={15} /> Full lore & facts
+                                        <Info size={15} /> {isGroup ? "History & lineup" : "Full biography"}
                                     </button>
                                 </div>
                             </section>
@@ -995,10 +951,11 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                         {/* Community Ratings & Public Reviews surfaced directly on the Artist page */}
                         <div className="pt-10 border-t border-white/10 max-w-4xl mx-auto">
                             <EntityReviewsSection
+                                artistLabel={artistLabel}
                                 mbid={artist.id || id}
                                 type="artist"
                                 title={artist.name}
-                                subtitle={artist.country || artist.area || "Artist"}
+                                subtitle={location || entityTypeLabel}
                                 image={coverUrl}
                                 year={beginYear ? parseInt(beginYear, 10) : null}
                                 musicbrainzRating={artist.rating}
@@ -1011,7 +968,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 {activeTab === "about" && (
                     <ArtistBioAndLineupTab
                         artist={artist}
-                        isGroup={isGroup}
+                        profile={profile}
                         members={safeMembers}
                         bands={bands}
                         collaborations={collaborations}
@@ -1032,6 +989,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 {(activeTab === "lore" || activeTab === "reviews") && (
                     <div className="relative z-10 mb-12 animate-fade-in max-w-4xl mx-auto">
                         <MusicLoreAndReviews
+                            artistLabel={artistLabel}
                             id={artist.id || id}
                             type="artist"
                             title={artist.name}
@@ -1039,12 +997,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             image={coverUrl}
                             year={beginYear ? parseInt(beginYear, 10) : null}
                             description={artist.description}
-                            releaseDetails={{
-                                releaseDate: artist.beginDate ? `Active since ${artist.beginDate}` : null,
-                                country: artist.country || artist.area,
-                                format: isGroup ? 'Musical Band / Group' : 'Solo Artist',
-                                label: artist.type
-                            }}
+                            artistLocation={location}
                             primaryGenre={genres[0] || null}
                             genres={artist.genres || genres || []}
                             categorizedTags={artist.categorizedTags || null}
@@ -1147,7 +1100,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                 bands={bands}
                 collaborations={collaborations}
                 description={artist.description}
-                isGroup={isGroup}
+                profile={profile}
             />
         </div>
     );

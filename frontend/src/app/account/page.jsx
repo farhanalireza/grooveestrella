@@ -1,6 +1,7 @@
 // src/app/account/page.jsx
 "use client";
 
+import { entitySubtitle } from "@/lib/places";
 import { cloudScore, mergeJournal } from "@/lib/journalView";
 import { MusicDNA, ProfileCover } from "@/Components/ListeningProfile";
 import React, { useEffect, useState, Suspense } from "react";
@@ -179,7 +180,7 @@ function AccountDashboardContent() {
             is_public,
             created_at,
             user_ratings ( score, rating_type ),
-            music_entities ( id, mbid, type, title, artist_credit, cover_art_url )
+            music_entities ( id, mbid, type, title, artist_credit, location:data->>location, cover_art_url )
           `)
           .eq("user_id", user.id)
           .order("listened_date", { ascending: false });
@@ -190,7 +191,7 @@ function AccountDashboardContent() {
             targetId: j.music_entities?.mbid || j.music_entities?.id,
             targetType: j.music_entities?.type || "album",
             title: j.music_entities?.title || "Untitled",
-            subtitle: j.music_entities?.artist_credit || "",
+            subtitle: entitySubtitle(j.music_entities),
             image: j.music_entities?.cover_art_url || "",
             ...cloudScore(j.user_ratings),
             review: j.entry_text || "",

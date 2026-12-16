@@ -1,3 +1,4 @@
+import { artistSummary } from "@/lib/places";
 import React from 'react';
 import { ArtistCard } from './CardComponents/ArtistsCard';
 
@@ -15,6 +16,7 @@ const FollowedArtist = ({ artists = [], onSelectArtist }) => {
     <div className="flex flex-wrap justify-center gap-5">
       {artists.map((artist) => (
         <ArtistCard
+          location={artistSummary(artist)}
           key={artist.id}
           artist={artist.name}
           followers={artist.followers.total ?? 'Unknown'}

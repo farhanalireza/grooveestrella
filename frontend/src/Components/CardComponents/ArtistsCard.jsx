@@ -1,6 +1,7 @@
 // src/Components/CardComponents/ArtistsCard.jsx
 "use client";
 
+import CountryFlag from "../CountryFlag";
 import React, { useState, useEffect, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { MoreVertical, Bookmark, BookmarkCheck, Share2, Copy } from "lucide-react";
@@ -17,6 +18,7 @@ import DiscLoader from "@/Components/DiscLoader";
 export const ArtistCard = React.memo(({
   url,
   artist,
+  location,
   title,
   id,
   className = "",
@@ -62,13 +64,14 @@ export const ArtistCard = React.memo(({
         id,
         title: artistName,
         artist: artistName,
+        area: location,
         image: url,
         type: "artist",
       };
       savedArtists.push(newArtist);
       localStorage.setItem("savedArtists", JSON.stringify(savedArtists));
       setSaved(true);
-      toast.success(`"${artistName}" saved to library! 🎙️`);
+      toast.success(`"${artistName}" saved to library!`);
     }
   };
 
@@ -170,8 +173,8 @@ export const ArtistCard = React.memo(({
               <h3 className="text-sm font-bold text-[var(--theme-fg)] truncate hover:text-[var(--theme-accent)] transition-colors" title={artistName}>
                 {artistName}
               </h3>
-              <p className="text-xs text-[var(--theme-muted)] truncate mt-0.5">
-                Artist
+              <p className="text-xs text-[var(--theme-muted)] mt-0.5">
+                {location ? <CountryFlag country={location} /> : "Artist"}
               </p>
             </div>
           </div>
@@ -213,8 +216,8 @@ export const ArtistCard = React.memo(({
               >
                 {artistName}
               </h3>
-              <p className="text-[11px] sm:text-xs text-[var(--theme-muted)] truncate mt-0.5 font-medium">
-                Artist
+              <p className="text-[11px] sm:text-xs text-[var(--theme-muted)] mt-0.5 font-medium">
+                {location ? <CountryFlag country={location} /> : "Artist"}
               </p>
             </div>
             {renderDropdown()}

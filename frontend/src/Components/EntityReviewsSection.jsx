@@ -21,6 +21,7 @@ import { buildJournalEditorHref } from "@/lib/journalLinks";
 import { useSupabaseAuth } from "@/contexts/SupabaseAuthContext";
 
 export default function EntityReviewsSection({
+  artistLabel = "Artist",
   mbid,
   type = "album", // 'album' | 'artist' | 'track'
   title = "",
@@ -430,7 +431,7 @@ export default function EntityReviewsSection({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--theme-surface)] hover:bg-[var(--theme-card)] border border-[var(--theme-border)] hover:border-amber-400/50 text-xs font-bold text-[var(--theme-fg)] transition cursor-pointer"
             >
               <PenTool size={12} className="text-amber-300" />
-              <span>{type === "artist" ? "Rate artist" : "Rate or write a review"}</span>
+              <span>{type === "artist" ? `Rate ${artistLabel.toLowerCase()}` : "Rate or write a review"}</span>
             </Link>
           </div>
         ) : (
