@@ -27,10 +27,10 @@ export default function ListenOrder({ id }) {
         <ArrowLeft size={17} aria-hidden="true" /> {order?.artistName || "Back to artist"}
       </Link>
       <h1 className="mt-6 text-4xl sm:text-5xl font-bold tracking-tight">Listen Order</h1>
-      {!order && !failed && <p role="status" className="mt-5 text-[var(--theme-muted)]">Loading releases…</p>}
+      {!order && !failed && <p role="status" className="mt-5 text-[var(--theme-muted)]">Loading studio albums…</p>}
       {(failed || order?.incomplete) && (
         <p role="alert" className="mt-5 text-sm">
-          {failed ? "Couldn’t load releases." : "Some releases couldn’t be loaded."}{" "}
+          {failed ? "Couldn’t load studio albums." : "Some studio albums couldn’t be loaded."}{" "}
           <button type="button" className="underline" onClick={() => {
             setOrder(null);
             setFailed(false);
@@ -41,8 +41,8 @@ export default function ListenOrder({ id }) {
       {order && (
         <>
           <p className="mt-2 mb-6 text-sm text-[var(--theme-muted)]">
-            {order.releases.length === 0 ? "No releases listed yet." :
-              `${order.curated ? "Curated order" : "Oldest first"} · ${order.releases.length} ${order.releases.length === 1 ? "release" : "releases"}`}
+            {order.releases.length === 0 ? "No studio albums listed yet." :
+              `${order.curated ? "Curated order" : "Oldest first"} · ${order.releases.length} ${order.releases.length === 1 ? "studio album" : "studio albums"}`}
           </p>
           <ol aria-label="Listen Order">
             {order.releases.map(({ id: releaseId, title, artwork, year, type }, index) => (

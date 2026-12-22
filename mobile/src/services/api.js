@@ -943,8 +943,6 @@ export const fetchArtist = async (id) => {
       topTracks: topTracks,
       albums: studioAlbums,
       allReleases: allReleases,
-      releaseGroupCount: releaseGroupsRes.data?.['release-group-count'] || rawRgs.length,
-      releaseGroupOffset: rawRgs.length,
       discography: studioAlbums,
       type: 'artist',
     };
@@ -1018,9 +1016,9 @@ export const ApiService = {
 
 export default ApiService;
 
-export async function fetchReleasePage(artist, offset) {
+export async function fetchAlbumPage(artist, offset) {
   const { data } = await rateLimitedGet(`${MUSICBRAINZ_BASE}/release-group`, {
-    artist, type: 'album|ep|single', limit: 100, offset,
+    artist, type: 'album', limit: 100, offset,
   });
-  return data['release-groups'];
+  return { groups: data['release-groups'], total: data['release-group-count'] };
 }

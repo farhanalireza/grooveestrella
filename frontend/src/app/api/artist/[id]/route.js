@@ -1,7 +1,7 @@
 // src/app/api/artist/[id]/route.js
 import { NextResponse } from 'next/server';
 import { loadListenOrder } from '@/lib/listenOrder';
-import { fetchReleasePage, fetchMusicBrainzArtistServer, searchMusicBrainzArtistsServer } from '@/lib/musicbrainzServer';
+import { fetchAlbumPage, fetchMusicBrainzArtistServer, searchMusicBrainzArtistsServer } from '@/lib/musicbrainzServer';
 
 export async function GET(request, { params }) {
   try {
@@ -23,7 +23,7 @@ export async function GET(request, { params }) {
     }
 
     if (request.nextUrl.searchParams.get('view') === 'listen-order') {
-      const order = await loadListenOrder(artist, offset => fetchReleasePage(artist.id, offset), artist.listenOrderIds);
+      const order = await loadListenOrder(artist, offset => fetchAlbumPage(artist.id, offset), artist.listenOrderIds);
       return NextResponse.json(order);
     }
     return NextResponse.json(artist);

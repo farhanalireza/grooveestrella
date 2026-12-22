@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { FONTS } from '../../../src/constants/theme';
 import { useTheme } from '../../../src/context/ThemeContext';
-import { fetchArtist, fetchReleasePage } from '../../../src/services/api';
+import { fetchArtist, fetchAlbumPage } from '../../../src/services/api';
 import { loadListenOrder } from '../../../src/services/listenOrder';
 
 export default function ListenOrderScreen() {
@@ -19,7 +19,7 @@ export default function ListenOrderScreen() {
   useEffect(() => {
     let active = true;
     fetchArtist(String(id))
-      .then(artist => loadListenOrder(artist, offset => fetchReleasePage(artist.id, offset), artist.listenOrderIds))
+      .then(artist => loadListenOrder(artist, offset => fetchAlbumPage(artist.id, offset), artist.listenOrderIds))
       .then(data => { if (active) setOrder(data); })
       .catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
@@ -41,19 +41,19 @@ export default function ListenOrderScreen() {
               <Text style={[muted, { flexShrink: 1 }]}>{order?.artistName || 'Back to artist'}</Text>
             </Pressable>
             <Text accessibilityRole="header" style={{ fontFamily: FONTS.display, fontSize: 36, color: colors.text }}>Listen Order</Text>
-            {!order && !failed && <ActivityIndicator accessibilityLabel="Loading releases" color={colors.accent} />}
+            {!order && !failed && <ActivityIndicator accessibilityLabel="Loading studio albums" color={colors.accent} />}
             {(failed || order?.incomplete) && (
               <Pressable accessibilityRole="button" onPress={() => {
                 setOrder(null);
                 setFailed(false);
                 setAttempt(n => n + 1);
               }}>
-                <Text style={muted}>{failed ? 'Couldn’t load releases.' : 'Some releases couldn’t be loaded.'} Try again</Text>
+                <Text style={muted}>{failed ? 'Couldn’t load studio albums.' : 'Some studio albums couldn’t be loaded.'} Try again</Text>
               </Pressable>
             )}
             {order && <Text style={muted}>{count
-              ? `${order.curated ? 'Curated order' : 'Oldest first'} · ${count} ${count === 1 ? 'release' : 'releases'}`
-              : 'No releases listed yet.'}</Text>}
+              ? `${order.curated ? 'Curated order' : 'Oldest first'} · ${count} ${count === 1 ? 'studio album' : 'studio albums'}`
+              : 'No studio albums listed yet.'}</Text>}
           </View>
         }
         renderItem={({ item, index }) => (
