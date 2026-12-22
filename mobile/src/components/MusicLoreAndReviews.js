@@ -145,14 +145,14 @@ export default function MusicLoreAndReviews({
 
       )}
       <View style={{ gap: 14, marginTop: 12 }}>
-        <Text style={{ color: colors.accent, fontWeight: '700' }}>{label} · On this device</Text>
-        <Text style={{ color: colors.text, fontSize: 24, fontWeight: '800' }}>My journal</Text>
-        <Text style={{ color: colors.textSecondary }}>
+        <Text style={{ fontFamily: FONTS.bodyBold, color: colors.accent, fontWeight: '700' }}>{label} · On this device</Text>
+        <Text style={{ fontFamily: FONTS.display, color: colors.text, fontSize: 24, fontWeight: '800' }}>My journal</Text>
+        <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>
           {reviews.length} logged{average ? ' · ' + average + '/10 average' : ''}
         </Text>
         <TouchableOpacity style={{ alignSelf: 'flex-start', backgroundColor: colors.accent, padding: 13, borderRadius: 26 }}
           onPress={() => setShowReviewModal(true)}>
-          <Text style={{ color: isDark ? '#211320' : '#fff', fontWeight: '700' }}>Rate or review this {label.toLowerCase()}</Text>
+          <Text style={{ fontFamily: FONTS.bodyBold, color: isDark ? '#211320' : '#fff', fontWeight: '700' }}>Rate or review this {label.toLowerCase()}</Text>
         </TouchableOpacity>
 
         <View style={styles.reviewsList}>
@@ -170,7 +170,7 @@ export default function MusicLoreAndReviews({
                 </View>
 
                 <View style={styles.reviewMeta}>
-                  {rev.rating > 0 && <Text style={{ color: colors.accent, fontWeight: '800' }}>{rev.rating}/10</Text>}
+                  {rev.rating > 0 && <Text style={{ fontFamily: FONTS.bodyExtraBold, color: colors.accent, fontWeight: '800' }}>{rev.rating}/10</Text>}
                   <Text style={[styles.reviewDate, { color: colors.textSecondary }]}>{new Date(rev.createdAt).toLocaleDateString()}</Text>
                 </View>
               </View>
@@ -201,8 +201,8 @@ export default function MusicLoreAndReviews({
 
             <View style={styles.ratingPicker}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ color: colors.text, fontWeight: '700' }}>Your rating</Text>
-                <Text style={{ color: colors.accent, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
+                <Text style={{ fontFamily: FONTS.bodyBold, color: colors.text, fontWeight: '700' }}>Your rating</Text>
+                <Text style={{ fontFamily: FONTS.display, color: colors.accent, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
                   {userRating ? userRating + '/10' : 'Unrated'}
                 </Text>
               </View>
@@ -221,7 +221,7 @@ export default function MusicLoreAndReviews({
                 </TouchableOpacity>
               </View>
               {userRating > 0 && <TouchableOpacity accessibilityRole="button" onPress={() => setUserRating(0)}>
-                <Text style={{ color: colors.textSecondary, alignSelf: 'flex-end' }}>Clear rating</Text>
+                <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary, alignSelf: 'flex-end' }}>Clear rating</Text>
               </TouchableOpacity>}
             </View>
 

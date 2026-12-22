@@ -1514,6 +1514,8 @@ export async function fetchMusicBrainzArtistServer(id) {
         albums: studioAlbums,
         studioAlbums: studioAlbums,
         allReleases: allReleases,
+        releaseGroupCount: releaseGroupsRes.data?.['release-group-count'] || rawRgs.length,
+        releaseGroupOffset: rawRgs.length,
         discography: allReleases,
       };
 
@@ -2217,4 +2219,11 @@ export async function searchSpotifyTrackServer(query) {
 
 export async function searchSpotifyTracksServer(query, limit = 6) {
   return await searchMusicBrainzTracksServer(query, limit);
+}
+
+export async function fetchReleasePage(artist, offset) {
+  const { data } = await rateLimitedGet(`${MUSICBRAINZ_BASE}/release-group`, {
+    artist, type: 'album|ep|single', limit: 100, offset,
+  });
+  return data['release-groups'];
 }

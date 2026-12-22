@@ -3,42 +3,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Custom fonts commented out
-@font-face {
-  font-family: "MyCustomFont";
-  src: url("../assets/fonts/SFUIDisplay-Regular.otf");
-  font-weight: 400;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "MyBoldFont";
-  src: url("../assets/fonts/SFUIDisplay-Bold.ttf");
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "MyCustomFont";
-  src: url("../assets/fonts/SFUIDisplay-Light.ttf");
-  font-weight: 300;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "AnotherFont";
-  src: url("../assets/fonts/SFUIDisplay-Black.otf");
-  font-weight: 900;
-  font-display: swap;
-}
-*/
-
 /* Apply Global Font Mappings & Unified Palette: Wine, Cream, Peach & Terracotta Copper */
 :root, [data-theme="dark"], .dark {
   --font-sans: var(--font-inter), sans-serif;
   --font-body: var(--font-inter), sans-serif;
-  --font-display: var(--font-space-grotesk), sans-serif;
-  --font-title: var(--font-space-grotesk), sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-title: var(--font-fraunces), Georgia, serif;
   --font-mono: var(--font-inter), sans-serif;
   --radius: 0.625rem;
 
@@ -126,16 +96,16 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* Enforce Space Grotesk as the display and title font across all pages */
+/* Enforce Fraunces as the display and title font across all pages */
 h1, h2, h3, h4, h5, h6,
 h1 *, h2 *, h3 *, h4 *, h5 *, h6 *,
 .font-display, .font-display *,
 .font-title, .font-title *,
 .title-font, .title-font * {
-  font-family: var(--font-space-grotesk), var(--font-display), sans-serif !important;
+  font-family: var(--font-fraunces), Georgia, serif !important;
 }
 
-/* Strictly enforce Space-Grotesk + Inter only; redirect any monospace usage to clean Inter */
+/* Strictly enforce Fraunces + Inter only; redirect any monospace usage to clean Inter */
 .font-mono, code, kbd, samp, pre {
   font-family: var(--font-sans), system-ui, sans-serif !important;
 }
@@ -215,9 +185,6 @@ h1 *, h2 *, h3 *, h4 *, h5 *, h6 *,
     letter-spacing: 1px;
   }
 
-  .space-grotesk {
-    font-family: var(--font-display) !important;
-  }
 
   .host-grotesk {
     font-family: var(--font-sans) !important;
@@ -267,8 +234,8 @@ h1 *, h2 *, h3 *, h4 *, h5 *, h6 *,
 
 @theme inline {
   --font-sans: var(--font-inter), sans-serif;
-  --font-display: var(--font-space-grotesk), sans-serif;
-  --font-title: var(--font-space-grotesk), sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-title: var(--font-fraunces), Georgia, serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

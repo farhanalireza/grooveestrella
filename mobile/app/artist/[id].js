@@ -388,6 +388,11 @@ export default function ArtistDetailScreen() {
             </TouchableOpacity>
           </View>
 
+          <Pressable accessibilityRole="link" onPress={() => router.push(`/artist/${artistId}/listen-order`)}
+            style={{ marginTop: 16, paddingHorizontal: 18, paddingVertical: 11, borderRadius: 24, borderWidth: 1, borderColor: colors.border, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <Ionicons name="list-outline" size={18} color={colors.accent} />
+            <Text style={{ fontFamily: FONTS.bodySemiBold, color: colors.text }}>Listen Order</Text>
+          </Pressable>
         </Animated.View>
 
         {/* Top Songs List */}
@@ -468,7 +473,7 @@ export default function ArtistDetailScreen() {
                   accessibilityState={{ selected: selected === key, disabled: !groups[key].length }}
                   onPress={() => setReleaseFilter(key)}
                   style={[styles.filter, { backgroundColor: selected === key ? colors.accent : colors.border, opacity: groups[key].length ? 1 : 0.4 }]}>
-                  <Text style={{ color: selected === key ? '#17020B' : colors.text, fontWeight: '700' }}>{key}</Text>
+                  <Text style={{ fontFamily: FONTS.bodyBold, color: selected === key ? '#17020B' : colors.text, fontWeight: '700' }}>{key}</Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -511,7 +516,7 @@ export default function ArtistDetailScreen() {
               {similar.map(item => (
                 <TouchableOpacity key={item.id} style={styles.similarCard} onPress={() => router.push(`/artist/${item.id}`)}>
                   <Image source={{ uri: item.coverArt || item.image }} style={styles.similarPhoto} />
-                  <Text style={{ color: colors.text, textAlign: 'center' }}>{item.name}</Text>
+                  <Text style={{ fontFamily: FONTS.body, color: colors.text, textAlign: 'center' }}>{item.name}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -538,8 +543,8 @@ export default function ArtistDetailScreen() {
             <Text style={[styles.sectionTitleText, { color: colors.text }]}>{profile.label} details</Text>
             {profile.facts.map(fact => (
               <View key={fact.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6 }}>
-                <Text style={{ color: colors.text, minWidth: '36%', fontWeight: '600' }}>{fact.label}</Text>
-                {fact.place ? <CountryFlag country={fact.value} /> : <Text style={{ color: colors.textSecondary }}>{fact.value}</Text>}
+                <Text style={{ fontFamily: FONTS.bodySemiBold, color: colors.text, minWidth: '36%', fontWeight: '600' }}>{fact.label}</Text>
+                {fact.place ? <CountryFlag country={fact.value} /> : <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>{fact.value}</Text>}
               </View>
             ))}
           </View>
@@ -549,7 +554,7 @@ export default function ArtistDetailScreen() {
             <Text style={[styles.sectionTitleText, { color: colors.text }]}>{section.title}</Text>
             {section.entries.map(member => (
               <TouchableOpacity key={member.id} onPress={() => router.push(`/artist/${member.id}`)} style={{ paddingVertical: 10 }}>
-                <Text style={{ color: colors.accent }}>{member.name}</Text>
+                <Text style={{ fontFamily: FONTS.body, color: colors.accent }}>{member.name}</Text>
               </TouchableOpacity>
             ))}
           </View>

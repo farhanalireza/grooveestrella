@@ -1,6 +1,7 @@
 // src/app/api/artist/[id]/route.js
 import { NextResponse } from 'next/server';
-import { fetchMusicBrainzArtistServer, searchMusicBrainzArtistsServer } from '@/lib/musicbrainzServer';
+import { loadListenOrder } from '@/lib/listenOrder';
+import { fetchReleasePage, fetchMusicBrainzArtistServer, searchMusicBrainzArtistsServer } from '@/lib/musicbrainzServer';
 
 export async function GET(request, { params }) {
   try {
@@ -21,6 +22,10 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Artist not found' }, { status: 404 });
     }
 
+    if (request.nextUrl.searchParams.get('view') === 'listen-order') {
+      const order = await loadListenOrder(artist, offset => fetchReleasePage(artist.id, offset), artist.listenOrderIds);
+      return NextResponse.json(order);
+    }
     return NextResponse.json(artist);
   } catch (err) {
     console.error('API artist lookup error:', err);

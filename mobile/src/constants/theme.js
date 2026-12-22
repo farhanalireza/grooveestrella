@@ -185,11 +185,12 @@ export const fontWeight = {
 };
 
 export const FONTS = {
-  // Brand Display Typography (Matches Web App Space Grotesk)
-  display: 'SpaceGrotesk-Bold',
-  displaySemiBold: 'SpaceGrotesk-SemiBold',
-  displayMedium: 'SpaceGrotesk-Medium',
-  displayRegular: 'SpaceGrotesk-Regular',
+  // Brand Display Typography (Matches Web App Fraunces)
+  display: 'Fraunces-Bold',
+  displayBold: 'Fraunces-Bold',
+  displaySemiBold: 'Fraunces-SemiBold',
+  displayMedium: 'Fraunces-Medium',
+  displayRegular: 'Fraunces-Regular',
 
   // Clean Modern UI Typography (Matches Web App Inter)
   body: 'Inter-Regular',
@@ -198,8 +199,7 @@ export const FONTS = {
   bodyBold: 'Inter-Bold',
   bodyExtraBold: 'Inter-ExtraBold',
 
-  // Monospace
-  mono: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  mono: 'Inter-Regular',
 };
 
 export const fonts = FONTS;

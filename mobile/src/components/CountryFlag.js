@@ -1,3 +1,4 @@
+import { FONTS } from '../constants/theme';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -14,7 +15,7 @@ export default function CountryFlag({ country }) {
   return (
     <View accessible accessibilityRole="text" accessibilityLabel={label}
       style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: 5 }}>
-      <Text style={{ flexShrink: 1, fontSize: 12, color: colors.textSecondary }}>{label}</Text>
+      <Text style={{ fontFamily: FONTS.body, flexShrink: 1, fontSize: 12, color: colors.textSecondary }}>{label}</Text>
       {!!svg && <View style={{ width: 21, height: 14, borderRadius: 2, overflow: 'hidden' }}>
         <SvgXml xml={svg} width={21} height={14} />
       </View>}

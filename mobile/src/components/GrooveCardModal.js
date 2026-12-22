@@ -892,6 +892,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255, 255, 255, 0.7)',
   },
   metaDot: {
+    fontFamily: FONTS.body,
     fontSize: 11,
     color: 'rgba(255, 255, 255, 0.3)',
     marginHorizontal: 1,

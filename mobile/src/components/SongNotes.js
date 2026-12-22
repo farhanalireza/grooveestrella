@@ -1,3 +1,4 @@
+import { FONTS } from '../constants/theme';
 import React, { useState, useEffect } from 'react';
 import { View, Pressable, Text } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -34,25 +35,25 @@ export default function SongNotes({ id, song, credits, onCard }) {
             if (label === 'Share card') return onCard();
             setPanel(label === panel ? '' : label);
           }}>
-          <Text style={{ color: panel === label ? colors.accent : colors.text, fontWeight: '700' }}>{label}</Text>
+          <Text style={{ fontFamily: FONTS.bodyBold, color: panel === label ? colors.accent : colors.text, fontWeight: '700' }}>{label}</Text>
         </Pressable>)}
     </View>
     {panel === 'Credits' && <View style={{ gap: 12 }}>
       {[{ role: 'Artist', names: song.artist }, ...credits].map(({role, names}) =>
         <View key={role} style={{ flexDirection: 'row', gap: 12 }}>
-          <Text style={{ flex: 1, color: colors.textSecondary, textTransform: 'capitalize' }}>{role}</Text>
-          <Text style={{ flex: 1, textAlign: 'right', fontWeight: '700', color: colors.text }}>{names}</Text>
+          <Text style={{ fontFamily: FONTS.body, flex: 1, color: colors.textSecondary, textTransform: 'capitalize' }}>{role}</Text>
+          <Text style={{ fontFamily: FONTS.bodyBold, flex: 1, textAlign: 'right', fontWeight: '700', color: colors.text }}>{names}</Text>
         </View>)}
-      {!credits.length && <Text style={{ color: colors.textSecondary }}>No additional production credits listed.</Text>}
+      {!credits.length && <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>No additional production credits listed.</Text>}
     </View>}
-    <Text style={{ color: colors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>What does this song feel like?</Text>
+    <Text style={{ fontFamily: FONTS.display, color: colors.text, fontSize: 20, fontWeight: '800', textAlign: 'center' }}>What does this song feel like?</Text>
     <View style={row}>
       {moods.map(([label, color]) => <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: mood === label }}
         onPress={() => choose(label)} style={{ ...pill, backgroundColor: mood === label ? color : colors.surface, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: mood === label ? '#211320' : color }} />
-        <Text style={{ fontWeight: '700', color: mood === label ? '#211320' : colors.text }}>{label}</Text>
+        <Text style={{ fontFamily: FONTS.bodyBold, fontWeight: '700', color: mood === label ? '#211320' : colors.text }}>{label}</Text>
       </Pressable>)}
     </View>
-    {!!mood && <Text style={{ textAlign: 'center', color: colors.textSecondary }}>Saved on this device · Tap again to clear</Text>}
+    {!!mood && <Text style={{ fontFamily: FONTS.body, textAlign: 'center', color: colors.textSecondary }}>Saved on this device · Tap again to clear</Text>}
   </View>;
 }

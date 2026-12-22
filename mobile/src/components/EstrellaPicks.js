@@ -45,7 +45,7 @@ export default function EstrellaPicks({ onSearch }) {
         <Text style={[styles.heading, { color: colors.text }]}>Estrella’s picks</Text>
       </View>
       <View style={[styles.prompt, { backgroundColor: colors.surface }]}>
-        <TextInput style={{ flex: 1, fontSize: 16, color: colors.text }}
+        <TextInput style={{ fontFamily: FONTS.body, flex: 1, fontSize: 16, color: colors.text }}
           placeholder="What’s the mood?" placeholderTextColor={colors.textSecondary}
           value={prompt} onChangeText={setPrompt} onSubmitEditing={suggest} returnKeyType="send" />
         <Pressable accessibilityRole="button" accessibilityLabel="Suggest a song" onPress={suggest}
@@ -58,7 +58,7 @@ export default function EstrellaPicks({ onSearch }) {
           <Pressable key={scene.name} onPress={() => { setPrompt(''); setSelected(scene); }} accessibilityRole="button"
             accessibilityState={{ selected: selected === scene }}
             style={[styles.chip, { backgroundColor: selected === scene ? colors.accent : colors.surface }]}>
-            <Text style={{ fontWeight: '600', color: selected === scene ? colors.bg : colors.text }}>{scene.name}</Text>
+            <Text style={{ fontFamily: FONTS.bodySemiBold, fontWeight: '600', color: selected === scene ? colors.bg : colors.text }}>{scene.name}</Text>
           </Pressable>
         ))}
       </View>
@@ -83,6 +83,6 @@ const styles = StyleSheet.create({
   wave: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   heading: { fontFamily: FONTS.display, fontSize: 23, fontWeight: '800' },
   chip: { paddingHorizontal: 12, paddingVertical: 11, borderRadius: 30 },
-  note: { fontSize: 15, lineHeight: 22 },
-  track: { fontSize: 16, fontWeight: '700', flexShrink: 1 },
+  note: { fontFamily: FONTS.body, fontSize: 15, lineHeight: 22 },
+  track: { fontFamily: FONTS.bodyBold, fontSize: 16, fontWeight: '700', flexShrink: 1 },
 });

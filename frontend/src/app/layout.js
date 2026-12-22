@@ -1,11 +1,11 @@
 import "./globals.css";
 import { Providers } from "./providers";
 import AppLayout from "./AppLayout";
-import { Space_Grotesk, Inter } from "next/font/google";
+import { Fraunces, Inter } from "next/font/google";
 
-const spaceGrotesk = Space_Grotesk({
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-space-grotesk",
+  variable: "--font-fraunces",
   display: "swap",
 });
 
@@ -77,7 +77,7 @@ export const metadata = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={`h-full ${spaceGrotesk.variable} ${inter.variable}`} data-theme="dark">
+    <html lang="en" className={`h-full ${fraunces.variable} ${inter.variable}`} data-theme="dark">
       <body className="min-h-full flex flex-col scrollb-none antialiased font-sans bg-[var(--theme-bg)] text-[var(--theme-fg)]">
         <Providers>
           <AppLayout>{children}</AppLayout>

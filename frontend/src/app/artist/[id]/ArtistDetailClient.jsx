@@ -7,7 +7,7 @@ import { ArtistHistory } from "@/Components/ArtistFacts";
 import { useEffect, useState, useMemo, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, ListMusic, BookOpen, Tag, MessageSquareText, Globe, Disc } from "lucide-react";
+import { ListOrdered, ArrowLeft, Bookmark, BookmarkCheck, Users, User, Music, ChevronRight, MoreHorizontal, Share2, ListPlus, Sparkles, Info, ListMusic, BookOpen, Tag, MessageSquareText, Globe, Disc } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { extractAdaptivePalette, extractEdgeColors } from "@/lib/colorExtractor";
 import dynamic from "next/dynamic";
@@ -32,6 +32,16 @@ import ArtistLinksTab from "@/Components/ArtistLinksTab";
 import ArtworkSkeleton from "@/Components/ArtworkSkeleton";
 import { toast } from "@/lib/toast";
 import { shareLink } from "@/lib/shareHelper";
+
+function ListenOrderLink({ id }) {
+    return (
+        <Link href={`/artist/${id}/listen-order`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-white/20 transition-colors">
+            <ListOrdered size={15} className="text-[var(--theme-accent)]" aria-hidden="true" />
+            Listen Order
+        </Link>
+    );
+}
 
 export default function ArtistDetailClient({ id, initialArtist, initialTopTracks, initialAlbums }) {
     const router = useRouter();
@@ -465,6 +475,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                             <Disc size={13} className="text-[var(--theme-accent)] group-hover:rotate-45 transition-transform" />
                             <span>View Discography</span>
                         </Link>
+                        <ListenOrderLink id={artist.id || id} />
                     </div>
 
                     {/* Action Buttons Row */}
@@ -570,6 +581,7 @@ export default function ArtistDetailClient({ id, initialArtist, initialTopTracks
                                 <Disc size={13} className="text-[var(--theme-accent)] group-hover:rotate-45 transition-transform" />
                                 <span>View Discography</span>
                             </Link>
+                            <ListenOrderLink id={artist.id || id} />
                         </div>
 
                         {/* Action Buttons Row */}

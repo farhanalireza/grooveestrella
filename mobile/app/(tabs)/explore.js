@@ -116,7 +116,7 @@ export default function ExploreScreen() {
   };
 
   const isGrid = activeCategory === 'album' || activeCategory === 'artist';
-  const heading = { color: colors.text, fontSize: 21, fontWeight: '800' };
+  const heading = { fontFamily: FONTS.display, color: colors.text, fontSize: 21, fontWeight: '800' };
   const row = { flexDirection: 'row', flexWrap: 'wrap', gap: 10 };
 
   return (
@@ -180,14 +180,14 @@ export default function ExploreScreen() {
           {!!recent.length && <>
             <View style={{ ...row, justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={heading}>Recent searches</Text>
-              <Pressable onPress={() => saveHistory([])} hitSlop={8}><Text style={{ color: colors.accent }}>Clear history</Text></Pressable>
+              <Pressable onPress={() => saveHistory([])} hitSlop={8}><Text style={{ fontFamily: FONTS.body, color: colors.accent }}>Clear history</Text></Pressable>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
               {recent.map(item => <Pressable key={item.type + item.query} onPress={() => search(item.query, item.type, item.genre)}
                 style={{ width: 94, alignItems: 'center', marginRight: 8, gap: 5 }}>
                 <Image source={{ uri: item.image }} style={{ width: 80, height: 80, backgroundColor: colors.surface, borderRadius: item.type === 'artist' ? 40 : 14 }} />
-                <Text numberOfLines={1} style={{ color: colors.text, fontWeight: '700' }}>{item.query}</Text>
-                <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12 }}>{item.title}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: FONTS.bodyBold, color: colors.text, fontWeight: '700' }}>{item.query}</Text>
+                <Text numberOfLines={1} style={{ fontFamily: FONTS.body, color: colors.textSecondary, fontSize: 12 }}>{item.title}</Text>
               </Pressable>)}
             </ScrollView>
           </>}
@@ -195,12 +195,12 @@ export default function ExploreScreen() {
           <View style={row}>
             {(trending.length ? trending : picks).map((name, index) => <Pressable key={name}
               onPress={() => search(name, 'artist')} style={{ ...styles.suggestChip, backgroundColor: colors.surface }}>
-              <Text style={{ color: colors.accent }}>{trending.length ? index + 1 : '✦'}  </Text>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{name}</Text>
+              <Text style={{ fontFamily: FONTS.body, color: colors.accent }}>{trending.length ? index + 1 : '✦'}  </Text>
+              <Text style={{ fontFamily: FONTS.bodySemiBold, color: colors.text, fontWeight: '600' }}>{name}</Text>
             </Pressable>)}
           </View>
           {!!trending.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>Apple Music’s most played songs</Text>
+            <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary, fontSize: 12 }}>Apple Music’s most played songs</Text>
             <CountryFlag country="US" />
           </View>}
           <Text style={heading}>Explore by genre</Text>
@@ -208,7 +208,7 @@ export default function ExploreScreen() {
             {genres.map(([label, from, to]) => <Pressable key={label} style={{ width: '48%' }} onPress={() => search(label, 'artist', true)}>
               <LinearGradient colors={[from, to]} start={{x:0,y:0}} end={{x:1,y:1}} style={{ overflow:'hidden', height:94, padding:14, justifyContent:'center', borderRadius:18 }}>
                 <Ionicons name="disc-outline" size={116} color="#ffffff38" style={{ position: 'absolute', bottom: -38, right: -28 }} />
-                <Text style={{ fontWeight:'800', color:'#fff', fontSize:17 }}>{label}</Text>
+                <Text style={{ fontFamily: FONTS.body, fontWeight:'800', color:'#fff', fontSize:17 }}>{label}</Text>
               </LinearGradient>
             </Pressable>)}
           </View>

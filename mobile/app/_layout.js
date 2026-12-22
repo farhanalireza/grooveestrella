@@ -8,11 +8,11 @@ import Toast from 'react-native-toast-message';
 import { useFonts } from 'expo-font';
 import { Ionicons } from '@expo/vector-icons';
 import {
-  SpaceGrotesk_400Regular,
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_600SemiBold,
-  SpaceGrotesk_700Bold,
-} from '@expo-google-fonts/space-grotesk';
+  Fraunces_400Regular,
+  Fraunces_500Medium,
+  Fraunces_600SemiBold,
+  Fraunces_700Bold,
+} from '@expo-google-fonts/fraunces';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -98,10 +98,10 @@ function RootLayoutNav() {
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     ...Ionicons.font,
-    'SpaceGrotesk-Regular': SpaceGrotesk_400Regular,
-    'SpaceGrotesk-Medium': SpaceGrotesk_500Medium,
-    'SpaceGrotesk-SemiBold': SpaceGrotesk_600SemiBold,
-    'SpaceGrotesk-Bold': SpaceGrotesk_700Bold,
+    'Fraunces-Regular': Fraunces_400Regular,
+    'Fraunces-Medium': Fraunces_500Medium,
+    'Fraunces-SemiBold': Fraunces_600SemiBold,
+    'Fraunces-Bold': Fraunces_700Bold,
     'Inter-Regular': Inter_400Regular,
     'Inter-Medium': Inter_500Medium,
     'Inter-SemiBold': Inter_600SemiBold,

@@ -1,3 +1,4 @@
+import { FONTS } from '../constants/theme';
 import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -28,7 +29,7 @@ export default function Journal({ entries }) {
   const average = rated.length ? (rated.reduce((total, row) => total + Number(row.rating), 0) / rated.length).toFixed(1) : null;
 
   return <View style={{ gap: 18 }}>
-    <Text style={{ color: colors.text, fontSize: 30, fontWeight: '800' }}>Journal</Text>
+    <Text style={{ fontFamily: FONTS.display, color: colors.text, fontSize: 30, fontWeight: '800' }}>Journal</Text>
     <View style={{ flexDirection: 'row', gap: 8 }}>
       {Object.entries(journalTypes).map(([key, info]) =>
         <Pressable accessibilityRole="button" accessibilityState={{ selected: type === key }} key={key}
@@ -36,18 +37,18 @@ export default function Journal({ entries }) {
           style={{ flex: 1, gap: 6, padding: 12, backgroundColor: info.color + '24', borderRadius: 18,
             borderWidth: 1.5, borderColor: type === key ? info.color : 'transparent' }}>
           <Ionicons name={info.icon} size={20} color={info.color} />
-          <Text style={{ fontWeight: '800', color: colors.text, fontSize: 24 }}>{entries.filter(row => kind(row) === key).length}</Text>
-          <Text style={{ color: colors.text }}>{info.label}s</Text>
+          <Text style={{ fontFamily: FONTS.display, fontWeight: '800', color: colors.text, fontSize: 24 }}>{entries.filter(row => kind(row) === key).length}</Text>
+          <Text style={{ fontFamily: FONTS.body, color: colors.text }}>{info.label}s</Text>
         </Pressable>)}
     </View>
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
       {['All','Reviews','Ratings'].map(label =>
         <Pressable key={label} onPress={() => setMode(label)} style={{ padding: 12, borderRadius: 24, backgroundColor: colors.surface }}>
-          <Text style={{ fontWeight: '700', color: mode === label ? colors.accent : colors.textSecondary }}>{label}</Text>
+          <Text style={{ fontFamily: FONTS.bodyBold, fontWeight: '700', color: mode === label ? colors.accent : colors.textSecondary }}>{label}</Text>
         </Pressable>)}
     </ScrollView>
-    <Text style={{ color: colors.textSecondary }}>{rows.length} logged{average ? ' · ' + average + '/10 average' : ''} · On this device</Text>
-    {!rows.length && <Text style={{ color: colors.text }}>No entries here yet. Rate or review an artist, album or song to add it.</Text>}
+    <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>{rows.length} logged{average ? ' · ' + average + '/10 average' : ''} · On this device</Text>
+    {!rows.length && <Text style={{ fontFamily: FONTS.body, color: colors.text }}>No entries here yet. Rate or review an artist, album or song to add it.</Text>}
     {rows.map((row, index) => {
       const key = kind(row);
       const info = journalTypes[key];
@@ -56,15 +57,15 @@ export default function Journal({ entries }) {
       const month = date.toLocaleDateString('en', { month: 'long', year: 'numeric' });
       return <View key={row.id || index} style={{ gap: 12 }}>
         {Number.isFinite(+date) && (date.getMonth() !== prev.getMonth() || date.getFullYear() !== prev.getFullYear()) &&
-          <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text }}>{month}</Text>}
+          <Text style={{ fontFamily: FONTS.display, fontSize: 20, fontWeight: '800', color: colors.text }}>{month}</Text>}
         <Pressable disabled={!info || !row.targetId} onPress={() => router.push('/' + key + '/' + encodeURIComponent(row.targetId))}
           style={{ flexDirection: 'row', gap: 12, paddingBottom: 16, borderBottomWidth: 1, borderColor: colors.border }}>
           {row.image ? <Image source={{ uri: row.image }} style={{ width: 62, height: 62, borderRadius: key === 'artist' ? 31 : 12 }} /> : null}
           <View style={{ flex: 1, gap: 6 }}>
-            <Text style={{ color: colors.textSecondary }}>{info?.label || 'Unassigned'} · {row.comment ? 'Review' : 'Rating'}{row.rating ? ' · ' + row.rating + '/10' : ''}</Text>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 17 }}>{row.title || row.trackTitle || 'Saved note'}</Text>
-            {!!row.comment && <Text style={{ color: colors.text, lineHeight: 22 }}>{row.comment}</Text>}
-            {Number.isFinite(+date) && <Text style={{ color: colors.textSecondary }}>{date.toLocaleDateString()}</Text>}
+            <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>{info?.label || 'Unassigned'} · {row.comment ? 'Review' : 'Rating'}{row.rating ? ' · ' + row.rating + '/10' : ''}</Text>
+            <Text style={{ fontFamily: FONTS.bodyBold, color: colors.text, fontWeight: '700', fontSize: 17 }}>{row.title || row.trackTitle || 'Saved note'}</Text>
+            {!!row.comment && <Text style={{ fontFamily: FONTS.body, color: colors.text, lineHeight: 22 }}>{row.comment}</Text>}
+            {Number.isFinite(+date) && <Text style={{ fontFamily: FONTS.body, color: colors.textSecondary }}>{date.toLocaleDateString()}</Text>}
           </View>
         </Pressable>
       </View>;

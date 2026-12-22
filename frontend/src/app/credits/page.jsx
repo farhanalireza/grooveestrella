@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CreditsPage() {
   return (
-    <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] flex flex-col justify-center items-center p-6 space-grotesk animate-in fade-in slide-in-from-bottom-3 duration-500">
+    <div className="min-h-screen bg-[var(--theme-bg)] text-[var(--theme-fg)] flex flex-col justify-center items-center p-6 animate-in fade-in slide-in-from-bottom-3 duration-500">
       <h1 className="text-4xl md:text-5xl font-bold mb-6 text-center text-[var(--theme-fg)]">
         Credits & Acknowledgements
       </h1>

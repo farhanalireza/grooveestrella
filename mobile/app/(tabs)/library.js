@@ -116,7 +116,7 @@ export default function LibraryScreen() {
       <Animated.View entering={FadeInDown.duration(350)} style={styles.titleRow}>
         <Text style={[styles.titleText, { color: colors.text, flex: 1 }]}>Library</Text>
         <Pressable onPress={() => router.navigate('/account')} hitSlop={10}>
-          <Text style={{ color: colors.accent, fontWeight: '700' }}>My profile ↗</Text>
+          <Text style={{ fontFamily: FONTS.bodyBold, color: colors.accent, fontWeight: '700' }}>My profile ↗</Text>
         </Pressable>
       </Animated.View>
       <View style={styles.collections}>
